@@ -455,14 +455,16 @@ let fxUser=0,fxEl=null,fxI=-2,fxRaf=0,fxSc=0,fxId=null,fxLines=null;
 const fxOn=()=>!!(fxEl&&fxEl.classList.contains('open'));
 function fxBuild(){
   const e=document.createElement('div');e.id='muLove';e.setAttribute('role','dialog');e.setAttribute('aria-label','Любимая песня. Нажмите, чтобы выйти');
-  e.innerHTML='<div class="fx-gr"></div><i class="fx-sc"></i><i class="fx-sc"></i><i class="fx-sc"></i>'+
-    '<div class="fx-row"><div class="fx-l"><div class="fx-cv"></div><div class="fx-cap"><span class="fx-a"></span><span class="fx-t"></span></div></div><div class="fx-ly" aria-live="off"></div></div>';
+  e.innerHTML='<div class="fx-row"><div class="fx-l"><div class="fx-cv"></div><div class="fx-cap"><span class="fx-a"></span><span class="fx-t"></span></div></div><div class="fx-ly" aria-live="off"></div></div><div class="fx-dr"></div>';
   e.addEventListener('click',fxClose);
   document.body.appendChild(e);return e}
 function fxFill(t){
   const e=fxEl;if(!e)return;
   const cv=$('.fx-cv',e);
-  cv.innerHTML=t.img?`<img src="${esc(t.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+  cv.innerHTML=`<div class="fx-cs"><i class="fx-sw a"></i><i class="fx-sw b"></i><i class="fx-sw c"></i><i class="fx-sw d"></i><div class="fx-tp"><i></i><i></i></div>
+    <div class="fx-disc"><div class="fx-rot">${t.img?`<img src="${esc(t.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</div><div class="fx-sheen"></div><div class="fx-hub"></div></div></div>`;
+  fxTint(cv,{h:hue(t.id),s:55,gray:0});
+  if(t.img)artistColor(t.img).then(c=>{if(c&&fxId===t.id&&fxEl)fxTint($('.fx-cv',fxEl),c)}).catch(()=>{});
   $('.fx-a',e).textContent=t.a||'';$('.fx-t',e).textContent=t.t||'';
   fxId=t.id;fxI=-2;fxLines=null;$('.fx-ly',e).innerHTML='';
   ensureLy()}
@@ -472,17 +474,29 @@ function fxOpen(t){
   const was=fxOn();
   fxEl.classList.add('open');
   if(!was){fxEl.classList.remove('in');void fxEl.offsetWidth;fxEl.classList.add('in')}
-  if(!fxSc&&!matchMedia('(prefers-reduced-motion:reduce)').matches)fxSc=setInterval(fxScratch,130);
+  if(!fxSc&&!matchMedia('(prefers-reduced-motion:reduce)').matches){if(!was)for(let i=0;i<7;i++)fxDrops(1);fxSc=setInterval(fxDrops,900)}
   if(!fxRaf)fxRaf=requestAnimationFrame(fxStep)}
 function fxClose(){
   if(!fxEl)return;
   fxEl.classList.remove('open','in');
   clearInterval(fxSc);fxSc=0;if(fxRaf){cancelAnimationFrame(fxRaf);fxRaf=0}}
-function fxScratch(){
+/* цвет кассеты и свечения — из аватарки трека */
+function fxTint(el,c){
+  if(!el)return;
+  const g=c.gray,h=c.h,sa=g?6:Math.max(45,Math.min(90,c.s));
+  el.style.setProperty('--c1',`hsl(${h} ${sa}% ${g?46:52}%)`);
+  el.style.setProperty('--c2',`hsl(${(h+18)%360} ${g?4:sa}% ${g?20:26}%)`);
+  el.style.setProperty('--c3',`hsl(${h} ${g?4:Math.min(100,sa+10)}% ${g?72:78}%)`);
+  el.style.setProperty('--glow',`hsla(${h},${g?0:90}%,${g?95:78}%,.8)`)}
+/* капли дождя на объективе: появляются, висят, часть медленно сползает вниз */
+function fxDrops(init){
   if(!fxOn())return;
-  $$('.fx-sc',fxEl).forEach(i=>{
-    if(Math.random()<.55){i.style.opacity='0';return}
-    i.style.cssText=`left:${(Math.random()*100).toFixed(1)}%;top:${(20+Math.random()*50).toFixed(1)}%;height:${(4+Math.random()*16).toFixed(1)}%;opacity:${(.15+Math.random()*.35).toFixed(2)}`})}
+  const L=$('.fx-dr',fxEl);if(!L||L.childElementCount>=12)return;
+  const u=Math.min(innerWidth/100,6.8),big=Math.random()<.12,sz=(big?4.6+Math.random()*3.6:1.3+Math.random()*3.1)*u,sl=Math.random()<.42,d=document.createElement('i');
+  d.className='fx-d'+(sl?' sl':'');
+  d.style.cssText=`left:${(Math.random()*95).toFixed(1)}%;top:${(Math.random()*92).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${(sz*1.1).toFixed(1)}px;--dy:${(sl?10+Math.random()*34:0).toFixed(1)}vh;--dur:${(sl?4+Math.random()*4:7+Math.random()*7).toFixed(1)}s;--tr:${sl?(sz*(2+Math.random()*3)).toFixed(0):0}px;animation-delay:${init?(Math.random()*2.2).toFixed(2):0}s`;
+  d.addEventListener('animationend',()=>d.remove());
+  L.appendChild(d)}
 /* смена трека, пока экран открыт */
 function fxSync(){
   if(!fxOn())return;const t=cur();
