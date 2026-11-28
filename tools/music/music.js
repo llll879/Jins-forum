@@ -258,9 +258,10 @@ const skel=n=>'<div class="mu-skel"></div>'.repeat(n||6);
 
 /* ---------- плеер ---------- */
 const uiOn=()=>{const a=$('#app');if(a)a.classList.add('mu-on')};
-function start(arr,i){wave=0;waveSel=null;Q=arr.slice();playAt(i)}
+function start(arr,i){wave=0;waveSel=null;Q=arr.slice();fxUser=1;playAt(i)}
 function playAt(i){
   const t=Q[i];if(!t)return;qi=i;
+  {const u=fxUser;fxUser=0;if(u&&isLiked(t.id))fxOpen(t)}
   if(NM()&&!permAsked){permAsked=1;try{window.EXGPerm&&EXGPerm.ensure('notif').then(()=>nat(true))}catch(e){}}   /* Android 13+: без разрешения на уведомления шторки с плеером не будет */
  tryFb=(t.src||!t.u)?1:0;uiOn();
   document.body.classList.add('mu-loading');
@@ -446,6 +447,68 @@ function lyRun(){
   const step=()=>{raf=0;const f=$('#muFull');if(!f||!f.classList.contains('open')||A.paused||!lySync())return;lyTick();raf=requestAnimationFrame(step)};
   raf=requestAnimationFrame(step)}
 
+/* ---------- режим «любимая песня» ----------
+   Когда вручную включают трек, отмеченный сердечком, поверх всего открывается чёрный экран: чёрно-белая обложка со свечением,
+   под ней исполнитель и название, справа — текст песни, который проявляется по словам в такт пению. Тап в любом месте — выход
+   в обычную музыку (песня продолжает играть). Если дальше сам заиграет трек без сердечка — экран закрывается. */
+let fxUser=0,fxEl=null,fxI=-2,fxRaf=0,fxSc=0,fxId=null,fxLines=null;
+const fxOn=()=>!!(fxEl&&fxEl.classList.contains('open'));
+function fxBuild(){
+  const e=document.createElement('div');e.id='muLove';e.setAttribute('role','dialog');e.setAttribute('aria-label','Любимая песня. Нажмите, чтобы выйти');
+  e.innerHTML='<div class="fx-gr"></div><i class="fx-sc"></i><i class="fx-sc"></i><i class="fx-sc"></i>'+
+    '<div class="fx-row"><div class="fx-l"><div class="fx-cv"></div><div class="fx-cap"><span class="fx-a"></span><span class="fx-t"></span></div></div><div class="fx-ly" aria-live="off"></div></div>';
+  e.addEventListener('click',fxClose);
+  document.body.appendChild(e);return e}
+function fxFill(t){
+  const e=fxEl;if(!e)return;
+  const cv=$('.fx-cv',e);
+  cv.innerHTML=t.img?`<img src="${esc(t.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+  $('.fx-a',e).textContent=t.a||'';$('.fx-t',e).textContent=t.t||'';
+  fxId=t.id;fxI=-2;fxLines=null;$('.fx-ly',e).innerHTML='';
+  ensureLy()}
+function fxOpen(t){
+  if(!fxEl||!fxEl.isConnected)fxEl=fxBuild();
+  fxFill(t);
+  const was=fxOn();
+  fxEl.classList.add('open');
+  if(!was){fxEl.classList.remove('in');void fxEl.offsetWidth;fxEl.classList.add('in')}
+  if(!fxSc&&!matchMedia('(prefers-reduced-motion:reduce)').matches)fxSc=setInterval(fxScratch,130);
+  if(!fxRaf)fxRaf=requestAnimationFrame(fxStep)}
+function fxClose(){
+  if(!fxEl)return;
+  fxEl.classList.remove('open','in');
+  clearInterval(fxSc);fxSc=0;if(fxRaf){cancelAnimationFrame(fxRaf);fxRaf=0}}
+function fxScratch(){
+  if(!fxOn())return;
+  $$('.fx-sc',fxEl).forEach(i=>{
+    if(Math.random()<.55){i.style.opacity='0';return}
+    i.style.cssText=`left:${(Math.random()*100).toFixed(1)}%;top:${(20+Math.random()*50).toFixed(1)}%;height:${(4+Math.random()*16).toFixed(1)}%;opacity:${(.15+Math.random()*.35).toFixed(2)}`})}
+/* смена трека, пока экран открыт */
+function fxSync(){
+  if(!fxOn())return;const t=cur();
+  if(!t||!isLiked(t.id)){fxClose();return}
+  if(t.id!==fxId)fxFill(t)}
+/* строка «проявляется» по словам: время слова ~ его доле в длине строки */
+function fxLine(s,r){
+  const L=$('.fx-ly',fxEl),txt=s[r][1];L.innerHTML='';
+  if(!txt){fxLines=null;return}
+  const a=s[r][0],nx=s[r+1]?s[r+1][0]:a+6,words=txt.split(/\s+/).filter(Boolean),tot=words.reduce((n,w)=>n+w.length+1,0);
+  const span=Math.max(.8,Math.min(nx-a-.05,txt.length*.085+1.1));
+  let acc=0;const ws=[];
+  const p=document.createElement('p');p.className='fx-line';
+  words.forEach((w,i)=>{const sp=document.createElement('span');sp.className='fx-w';sp.textContent=w;p.appendChild(sp);if(i<words.length-1)p.appendChild(document.createTextNode(' '));ws.push(a+span*acc/tot);acc+=w.length+1});
+  L.appendChild(p);fxLines={els:[...p.children].filter(x=>x.classList.contains('fx-w')),t:ws}}
+function fxStep(){
+  fxRaf=0;if(!fxOn())return;
+  const s=lySync();
+  if(s&&LY.id===fxId&&cur()&&cur().id===fxId){
+    const T=A.currentTime+.12;
+    let lo=0,hi=s.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(s[m][0]<=T){r=m;lo=m+1}else hi=m-1}
+    if(r!==fxI){fxI=r;if(r>=0)fxLine(s,r);else{$('.fx-ly',fxEl).innerHTML='';fxLines=null}}
+    if(fxLines)fxLines.els.forEach((w,i)=>{const on=T>=fxLines.t[i];if(on!==w.classList.contains('on'))w.classList.toggle('on',on)})}
+  fxRaf=requestAnimationFrame(fxStep)}
+window.addEventListener('hashchange',fxClose);
+
 /* ---------- таймер сна ---------- */
 /* Через N минут музыка плавно затихает (последние 10 с) и ставится на паузу; «До конца трека» — остановка после текущей песни. */
 let slp={end:0,eot:0,iv:0};
@@ -539,6 +602,7 @@ function progress(){
   $('.tc',f).textContent=fmt(A.currentTime);$('.td',f).textContent=fmt(d)}
 function paint(){
   const t=cur();markWave();if(npFn)npFn();
+  fxSync();
   document.body.classList.toggle('mu-playing',!!t&&!A.paused&&!A.ended);
   $$('.mu-row').forEach(r=>r.classList.toggle('cur',!!t&&r.dataset.id===t.id));
   const mini=$('#muMini'),full=$('#muFull');if(!mini||!full)return;
@@ -550,7 +614,7 @@ function paint(){
     $('.mf-art .cvh',full).innerHTML=cover(t);$('.mf-p2h .cvs',full).innerHTML=cover(t);
     $('.mf-info .mu-ti b',full).textContent=t.t;$('.mf-info .mu-ti small',full).innerHTML=arName(t);
     $('.mf-p2h .mu-ti b',full).textContent=t.t;$('.mf-p2h .mu-ti small',full).textContent=t.a;
-    lyReset();if(full.classList.contains('open'))ensureLy();
+    lyReset();if(full.classList.contains('open')||fxOn())ensureLy();
     const bg=$('.bgc',full);bg.style.backgroundImage=t.img?`url("${t.img.replace(/"/g,'%22')}")`:'';
     const h=hue(t.id);if(!t.img)bg.style.backgroundImage=`linear-gradient(135deg,hsl(0 0% 20%),hsl(0 0% 8%))`;
     const n=Q[qi+1];$('.mf-nx',full).textContent=n?'Дальше: '+n.t+' — '+n.a:'';
@@ -561,7 +625,7 @@ function paint(){
   $('[data-a=topf]',full).style.display=t.src?'none':'';
   $('[data-a=shuf]',full).classList.toggle('on',!!shuf);
   const rb=$('[data-a=rep]',full);rb.classList.toggle('on',rep>0);rb.innerHTML=rep===2?MI.rep1:MI.rep}
-function stop(){lyReset();slpClear();try{A.pause()}catch(e){}A.removeAttribute('src');try{A.load()}catch(e){}Q=[];qi=-1;wave=0;waveSel=null;if(npFn)npFn();
+function stop(){fxClose();lyReset();slpClear();try{A.pause()}catch(e){}A.removeAttribute('src');try{A.load()}catch(e){}Q=[];qi=-1;wave=0;waveSel=null;if(npFn)npFn();
   const a=$('#app');if(a)a.classList.remove('mu-on');document.body.classList.remove('mu-playing','mu-loading');
   if(MS){try{MS.metadata=null;MS.playbackState='none'}catch(e){}}nat(true)}
 
