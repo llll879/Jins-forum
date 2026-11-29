@@ -7,3 +7,8 @@ __pycache__/
 android-app/node_modules/
 android-app/www/
 android-app/android/
+
+# Windows-оболочка
+desktop-app/node_modules/
+desktop-app/dist/
+desktop-app/config.json
