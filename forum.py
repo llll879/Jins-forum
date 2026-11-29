@@ -2400,6 +2400,11 @@ GM_SYSTEM = (
 async def _gemini_json(system, user, budget=12.0):
     """JSON-ответ Gemini. Повторы с экспоненциальной паузой при 429/5xx (в т.ч. 503), запасные модели, общий бюджет, «автомат» при провале."""
     global _gm_down, _gm_sem
+    import forum_octava
+    if forum_octava.enabled():                 # основной ИИ — Octava (DeepSeek); при неудаче идём к Gemini
+        obj = await forum_octava.chat_json(system, user, budget=budget * 0.6, session=getattr(bm, "HTTP", None))
+        if obj:
+            return obj
     if _gm_sem is None:
         _gm_sem = asyncio.Semaphore(3)
     if not bm.GEMINI_KEY or not bm.GEMINI_MODELS or time.monotonic() < _gm_down:
@@ -3045,6 +3050,8 @@ def install(app, bot_module):
     forum_groups.install(r, A)
     import forum_gifs
     forum_gifs.install(r, A)
+    import forum_octava
+    forum_octava.install(r, A)                 # ИИ Octava (DeepSeek): GET /ai/status для владельца
     import forum_fcm
     forum_fcm.install(r, A)                    # push-токены устройств (FCM)
     import forum_calls

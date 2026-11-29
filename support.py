@@ -24,6 +24,8 @@ import time
 
 from aiohttp import ClientError, ClientTimeout
 
+import forum_octava as octava      # основной ИИ (Octava / DeepSeek); Gemini ниже — запасной
+
 try:
     from aiogram import Bot, F, Router
     from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, ReplyParameters
@@ -194,8 +196,13 @@ _sem = None
 
 
 async def _gemini_text(system, contents, budget=45.0):
-    """Ответ Gemini обычным текстом. Повторы с экспоненциальной паузой при 429/5xx, запасные модели, автомат на 20 с."""
+    """Ответ ИИ обычным текстом: сначала Octava (DeepSeek), затем Gemini. Gemini: Повторы с экспоненциальной паузой при 429/5xx, запасные модели, автомат на 20 с."""
     global _down_until, _sem
+    if octava.enabled():
+        out = await octava.chat(octava.from_gemini(contents), system, temperature=0.3, max_tokens=1200,
+                                budget=min(budget, 30.0), session=getattr(bm, "HTTP", None))
+        if out:
+            return out
     if _sem is None:
         _sem = asyncio.Semaphore(4)
     if not bm.GEMINI_KEY or not bm.GEMINI_MODELS or time.monotonic() < _down_until:
