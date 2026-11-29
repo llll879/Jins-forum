@@ -1,0 +1,37 @@
+{
+  "name": "bazar-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BAZAR — приложение форума для Windows (Electron-оболочка)",
+  "author": "BAZAR",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "config": "node scripts/config.mjs",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.exg.forum.desktop",
+    "productName": "BAZAR",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "offline.html", "config.json", "package.json", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "BAZAR-Setup-${version}.${ext}"
+    },
+    "portable": { "artifactName": "BAZAR-Portable-${version}.${ext}" }
+  }
+}

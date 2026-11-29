@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>BAZAR</title>
+<style>
+  html,body{height:100%;margin:0;background:#000;color:#eee;font-family:Segoe UI,system-ui,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  h1{font-weight:600;margin:0 0 8px} p{color:#999;margin:6px 0;max-width:420px}
+  button{margin-top:18px;padding:10px 26px;font-size:15px;border:0;border-radius:10px;background:#fff;color:#000;cursor:pointer}
+</style></head>
+<body><div>
+  <h1>Нет соединения</h1>
+  <p>Не удалось открыть форум. Проверьте интернет. Если сервер на бесплатном хостинге, он мог «уснуть» — подождите около минуты и повторите.</p>
+  <p id="err"></p>
+  <button id="retry">Повторить</button>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('err').textContent = q.get('err') || '';
+  document.getElementById('retry').onclick = () => { const u = q.get('url'); if (u) location.href = u; };
+</script></body></html>
