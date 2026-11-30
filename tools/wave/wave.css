@@ -1,0 +1,22 @@
+/* ===== BAZAR WAVE: карточка трека в сообщениях, загрузка ===== */
+.wvc{display:flex;align-items:center;gap:12px;position:relative;margin:6px 0 2px;padding:10px 12px 10px 10px;border-radius:18px;background:var(--card2);border:1px solid var(--line);cursor:pointer;max-width:340px;min-width:230px;-webkit-user-select:none;user-select:none;overflow:hidden}
+.wvc:active{transform:scale(.985)}
+.wvc.on{border-color:var(--acc);background:var(--acc-soft)}
+.wvc-cv{flex:none;width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,hsl(0 0% 22%),hsl(0 0% 9%));display:grid;place-items:center;color:#9a9a9a;position:relative;overflow:hidden}
+.wvc-cv .i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wvc-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wvc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wvc-t b{font-size:.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}
+.wvc-t small{color:var(--dim);font-size:.78125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wvc-p{flex:none;width:40px;height:40px;border-radius:50%;background:var(--txt);color:var(--bg);display:grid;place-items:center}
+.wvc-p .i{width:19px;height:19px}
+.wvc-l{position:absolute;right:10px;top:4px;font-size:.5625rem;letter-spacing:1.2px;color:var(--dim);font-weight:800;opacity:.7}
+.wvc.playing .wvc-cv::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.stkin{display:inline-block;width:132px;height:132px;vertical-align:bottom;margin:4px 0}
+.stkin img,.stkin video{width:100%;height:100%;object-fit:contain}
+.wv-up{max-height:88%}
+.wv-uh{display:flex;gap:12px;align-items:flex-end}
+.wv-cov{flex:none;width:88px;height:88px;border-radius:18px;border:1px dashed var(--line2);background:var(--card);color:var(--dim);display:grid;place-items:center;align-content:center;gap:2px;padding:0;overflow:hidden;font-size:.6875rem}
+.wv-cov .i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.wv-cov img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
