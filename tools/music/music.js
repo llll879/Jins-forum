@@ -7,6 +7,8 @@ const MU=(()=>{
 const GENRES=[['','Всё'],['hiphop','Хип-хоп'],['pop','Поп'],['rock','Рок'],['electronic','Электроника'],['indie','Инди'],['rnb','R&B'],['lounge','Лаунж'],['jazz','Джаз'],['folk','Фолк'],['metal','Метал'],['ambient','Эмбиент']];
 const MI={
  note:I('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+ share:I('<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4M12 2v14"/>'),
+ up:I('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'),
  play:'<svg class="i" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8.2 5.3v13.4a1 1 0 0 0 1.5.86l10.6-6.7a1 1 0 0 0 0-1.72L9.7 4.44a1 1 0 0 0-1.5.86z"/></svg>',
  pause:'<svg class="i" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4" fill="currentColor" stroke="none"/></svg>',
  next:I('<path d="M6 5.5v13l9-6.5z" style="fill:currentColor"/><path d="M18.5 5v14"/>'),
@@ -35,7 +37,7 @@ let redraw=null,subsFn=null,netFn=null;
 const cache=new Map();
 const jget=(k,d)=>{try{const v=ls.get(k);return v?JSON.parse(v):d}catch(e){return d}};
 /* треки старой библиотеки (нецифровые id без файла) больше не играют — не тащим их из сохранённого */
-const okT=x=>x&&(x.src||/^[ys]\d+$/.test(String(x.id)));
+const okT=x=>x&&(x.src||/^[ysw]\d+$/.test(String(x.id)));
 let likes=jget('mu_likes',[]).filter(okT),hist=jget('mu_hist',[]).filter(okT);
 const isLiked=id=>likes.some(x=>x.id===id);
 const cur=()=>Q[qi]||null;
@@ -64,7 +66,7 @@ async function dlUrl(id){
     const b=await r.blob();if(dlCur){URL.revokeObjectURL(dlCur)}dlCur=URL.createObjectURL(b);return dlCur}
   catch(e){return ''}}
 async function dlAdd(t,quiet,auto){
-  if(t.src){if(!quiet)toast('Загруженные файлы уже хранятся в профиле',1);return false}
+  if(t.src&&!/^w\d+$/.test(String(t.id))){if(!quiet)toast('Загруженные файлы уже хранятся в профиле',1);return false}
   if(dlHas(t.id)||dlBusy.has(t.id))return true;
   if(offline()){if(!quiet)toast('Нет интернета — скачать нельзя',1);return false}
   dlBusy.add(t.id);paint();if(!quiet)toast('Скачиваю…');
@@ -250,9 +252,10 @@ const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(
 function cover(t,cls){const h=hue(t.id);
   return `<span class="mu-cv ${cls||''}" style="background:linear-gradient(135deg,hsl(0 0% 20%),hsl(0 0% 8%))">${MI.note}${t.img?`<img src="${esc(t.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="eq"><i></i><i></i><i></i></span></span>`}
 const arName=t=>Array.isArray(t.ax)&&t.ax.length>1?t.ax.map(x=>`<span class="mu-ar" data-ar="${esc(x[0])}">${esc(x[1])}</span>`).join(', '):t.ai?`<span class="mu-ar" data-ar="${esc(t.ai)}">${esc(t.a)}</span>`:esc(t.a);
-function row(t,i){return `<div class="mu-row${cur()&&cur().id===t.id?' cur':''}" data-i="${i}" data-id="${esc(t.id)}">${cover(t)}<span class="mu-ti"><b>${esc(t.t)}</b><small>${arName(t)}</small></span><span class="mu-dur">${t.d?fmt(t.d):''}</span><button class="mu-lk${isLiked(t.id)?' on':''}" data-lk="1" aria-label="Нравится">${IC.heart}</button></div>`}
+function row(t,i){return `<div class="mu-row${cur()&&cur().id===t.id?' cur':''}" data-i="${i}" data-id="${esc(t.id)}">${cover(t)}<span class="mu-ti"><b>${esc(t.t)}</b><small>${arName(t)}</small></span><span class="mu-dur">${t.d?fmt(t.d):''}</span><button class="mu-lk mu-shb" data-sh="1" aria-label="Поделиться">${MI.share}</button><button class="mu-lk${isLiked(t.id)?' on':''}" data-lk="1" aria-label="Нравится">${IC.heart}</button></div>`}
 const listHtml=a=>`<div class="mu-list">${a.map(row).join('')}</div>`;
 function wire(box,arr){box.onclick=e=>{const ar=e.target.closest('[data-ar]');if(ar){e.stopPropagation();openArtist(ar.dataset.ar);return}const r=e.target.closest('.mu-row');if(!r)return;const t=arr[+r.dataset.i];if(!t)return;
+  if(e.target.closest('.mu-shb')){e.stopPropagation();if(typeof WV!=='undefined')WV.shareTrack(t);return}
   if(e.target.closest('.mu-lk')){e.stopPropagation();toggleLike(t);return}start(arr,+r.dataset.i)}}
 const skel=n=>'<div class="mu-skel"></div>'.repeat(n||6);
 
@@ -556,7 +559,7 @@ const FULL=`<div id="muFull"><div class="bgc"></div><div class="mf-sc">
 <section class="mf-p1">
 <div class="mf-top"><button class="ib" data-a="close" aria-label="Свернуть">${IC.chevd}</button><small>BAZAR WAVE</small><button class="ib sleep" data-a="sleep" aria-label="Таймер сна">${MI.moon}<i></i></button></div>
 <div class="mf-art"><div class="flip" data-a="flip" role="button" aria-label="Показать текст песни"><div class="face fr"><span class="cvh"></span><span class="fl-hint">${MI.lyr}Текст</span></div><div class="face bk"><div class="ly" data-ly="1"></div><button class="fl-back" data-a="flipb" aria-label="Вернуть обложку">${IC.close}</button></div></div></div>
-<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button></div>
+<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="share" aria-label="Поделиться">${MI.share}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button></div>
 <div class="mf-seek"><input type="range" min="0" max="1000" value="0" aria-label="Перемотка"><div><span class="tc">0:00</span><span class="td">0:00</span></div></div>
 <div class="mf-ctl"><button class="sm" data-a="shuf" aria-label="Вперемешку">${MI.shuf}</button><button data-a="prev" aria-label="Назад">${MI.prev}</button><button class="pp" data-a="pp" aria-label="Пуск/пауза"></button><button data-a="next" aria-label="Дальше">${MI.next}</button><button class="sm" data-a="rep" aria-label="Повтор">${MI.rep}</button></div>
 <div class="mf-nx"></div>
@@ -585,6 +588,7 @@ function bindUi(app){
     else if(a==='like'){const t=cur();if(t)toggleLike(t)}
     else if(a==='dl'){const t=cur();if(t)dlToggle(t)}
     else if(a==='topf'){const t=cur();if(t)addToProfile(t)}
+    else if(a==='share'){const t=cur();if(t&&typeof WV!=='undefined')WV.shareTrack(t)}
     else if(a==='shuf'){shuf=shuf?0:1;paint()}
     else if(a==='rep'){rep=(rep+1)%3;paint()}};
   mini.onclick=e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();act(b.dataset.a);return}
@@ -652,7 +656,9 @@ const CARDS=[
  {h:345,k:'likes',tab:'likes',t:'Любимое',ic:'heart'},
  {h:150,k:'dl',tab:'dl',t:'Скачанное',ic:'dl'},
  {h:42,k:'hist',tab:'hist',t:'История',ic:'clock'},
- {h:215,k:'search',tab:'search',t:'Поиск',ic:'search',sub:'Трек, исполнитель, текст'}];
+ {h:215,k:'search',tab:'search',t:'Поиск',ic:'search',sub:'Трек, исполнитель, текст'},
+ {h:120,k:'comm',tab:'comm',t:'От слушателей',ic:'note',sub:'Свежие треки, загруженные в BAZAR'},
+ {h:75,k:'mine',tab:'mine',t:'Мои треки',ic:'up',sub:'Выложить свою музыку'}];
 const cardOf=tab=>Math.max(0,CARDS.findIndex(c=>c.tab===tab));
 const plural=n=>n%10===1&&n%100!==11?'трек':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'трека':'треков');
 const subTxt=c=>c.k==='dl'?(dlMeta.size?dlMeta.size+' '+plural(dlMeta.size)+' · '+dlMB()+' МБ':'Для офлайна'):c.k==='likes'?(likes.length?likes.length+' '+plural(likes.length):'Отмечайте сердечком'):c.k==='hist'?(hist.length?hist.length+' '+plural(hist.length):'Пока пусто'):(c.sub||'');
@@ -872,6 +878,7 @@ function view(el){
       body.insertAdjacentHTML('afterbegin','<div id="muAu"></div>');const au=$('#muAu',body),pa=()=>{au.innerHTML=auHtml()};pa();auWire(au,pa)}
     else if(st.tab==='hist')collection(hist,'Вы пока ничего не слушали',false);
     else if(st.tab==='world')world();
+    else if((st.tab==='comm'||st.tab==='mine')&&typeof WV!=='undefined'){seq++;WV.tab(body,st.tab,{MU:API,seq:()=>seq})}
     else home()}
   /* ---- живой фон: шёлковые волны и искры (canvas), свечение — обычный CSS-слой (#muGlow, не перерисовывается каждый кадр).
      Для лёгкости: ~24 кадра/с, canvas в 1× (без ретины), 5 нитей в ленте, 3 ленты, 16 искр, рисуем только пока фон виден на экране.
@@ -1399,5 +1406,10 @@ function auWire(box,redraw){
 dlLoad().then(()=>setTimeout(()=>auFill(),6000));
 setInterval(()=>auFill(),300000);
 addEventListener('online',()=>setTimeout(()=>auFill(),1500));
-return{view,mount,stop,paint,profile,openArtist,net:()=>{if(netFn)netFn()}}})();
+/* то, что нужно соседним модулям (tools/wave/wave.js): загрузки, шеринг, треки в постах */
+const API={id3,fileDur,start,toggle,toggleLike,listHtml,wire,cover,fmt,MI,norm,cur,isLiked,shuffled,skel,searchAll,ymOr,likes:()=>likes.slice(),playing:()=>!A.paused&&!A.ended,
+  playTrack:t=>{if(cur()&&cur().id===t.id){toggle();return}start([t],0)},
+  playList:(arr,i)=>{const c=cur();if(c&&c.id===arr[i].id){toggle();return}start(arr,i)},
+  mount:null,paintHook:null};
+return Object.assign(API,{view,mount,stop,paint,profile,openArtist,net:()=>{if(netFn)netFn()}})})();
 function viewMusic(el){MU.view(el)}
