@@ -136,7 +136,7 @@ SEED_BOARDS = [("Новости", "📰", 1, True), ("Общий", "💬", 2, Fa
 TITLE_MAX, BODY_MAX, COMMENT_MAX, BIO_MAX, IMG_MAX = 120, 8000, 2000, 500, 4 * 1024 * 1024
 # Медиа в постах: альбом до MEDIA_COUNT файлов (фото + видео), видео до VID_MAX, всего на пост до MEDIA_TOTAL
 MEDIA_COUNT, VID_MAX, MEDIA_TOTAL = 10, 20 * 1024 * 1024, 40 * 1024 * 1024
-POST_BODY_MAX = MEDIA_TOTAL + 4 * 1024 * 1024        # лимит тела запроса поста (глобальный client_max_size меньше)
+POST_BODY_MAX = MEDIA_TOTAL + int(os.getenv("POST_FILES_TOTAL_MB", "100")) * 2 * 1024 * 1024 + 4 * 1024 * 1024   # тело запроса поста: медиа + файлы (у Premium ×2)
 _VIDEO_BAD_BRANDS = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis")
 IMG_MIMES = ("image/jpeg", "image/png", "image/webp", "image/gif")
 _seen_views = {}
@@ -159,6 +159,24 @@ async def cors_mw(request, handler):
     resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     resp.headers["Access-Control-Max-Age"] = "86400"
+    return resp
+
+
+@web.middleware
+async def sec_mw(request, handler):
+    """Заголовки безопасности для форума: без угадывания типов, без утечки адреса в Referer, HSTS, ограничение прав браузера."""
+    try:
+        resp = await handler(request)
+    except web.HTTPException as e:
+        resp = e
+    if request.path.startswith(("/forum", "/exg")):
+        h = resp.headers
+        h.setdefault("X-Content-Type-Options", "nosniff")
+        h.setdefault("Referrer-Policy", "no-referrer")
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        h.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=()")
+        if request.path.startswith("/forum/api/") and request.method == "GET" and "Cache-Control" not in h:
+            h["Cache-Control"] = "no-store"                 # ответы API не оседают в кэшах (приватные данные)
     return resp
 
 
@@ -226,6 +244,11 @@ async def users_map(ids):
         "SELECT user_id,username,first_name,last_name,bio,accent,created_at,(avatar_data IS NOT NULL OR tg_avatar_data IS NOT NULL OR photo_url IS NOT NULL) av,"
         "(banner_data IS NOT NULL) bn,(banner_mime LIKE 'video/%') bnv FROM users WHERE user_id=ANY($1::bigint[])", ids)
     sb = await bm.staff_badges(ids)
+    try:
+        import forum_wave
+        prem = await forum_wave.premium_ids(ids)
+    except Exception:
+        prem = set()
     import forum_names
     hn = await forum_names.get_many("user", ids)          # внутренний юзернейм (exg/имя) главнее ника из Telegram
     out = {}
@@ -234,12 +257,12 @@ async def users_map(ids):
         out[r["user_id"]] = {
             "id": r["user_id"], "username": uname, "own_name": r["user_id"] in hn,
             "name": " ".join(x for x in [r["first_name"], r["last_name"]] if x) or uname or "Пользователь",
-            "av": bool(r["av"]), "bn": bool(r["bn"]), "bnv": bool(r["bnv"]), "sb": sb.get(r["user_id"], ""), "bio": r["bio"] or "", "accent": r["accent"] or ""}
+            "av": bool(r["av"]), "bn": bool(r["bn"]), "bnv": bool(r["bnv"]), "sb": sb.get(r["user_id"], "") + ("p" if r["user_id"] in prem else ""), "bio": r["bio"] or "", "accent": r["accent"] or "", "pr": r["user_id"] in prem}
     return out
 
 
 def ghost(uid):
-    return {"id": uid, "username": "", "own_name": False, "name": "Пользователь", "av": False, "bn": False, "bnv": False, "sb": "", "bio": "", "accent": ""}
+    return {"id": uid, "username": "", "own_name": False, "name": "Пользователь", "av": False, "bn": False, "bnv": False, "sb": "", "bio": "", "accent": "", "pr": False}
 
 
 async def me_json(uid):
@@ -949,13 +972,15 @@ async def posts_json(rows, viewer, staff=False):
     if rows:
         for m in await P().fetch("SELECT id,post_id,mime,octet_length(data) sz FROM forum_images WHERE post_id=ANY($1::int[]) ORDER BY id", [r["id"] for r in rows]):
             media.setdefault(m["post_id"], []).append({"id": m["id"], "k": "video" if m["mime"].startswith("video/") else "image", "size": m["sz"]})
+    import forum_wave
+    files = await forum_wave.files_of([r["id"] for r in rows])
     out = []
     for r in rows:
         b = boards.get(r["board_id"])
         out.append({"id": r["id"], "user": um.get(r["user_id"]) or ghost(r["user_id"]), "board": ({"id": b["id"], "name": b["name"], "emoji": b["emoji"]} if b else None),
                     "title": r["title"], "body": r["body"], "ts": r["created_at"].timestamp(), "edited": r["edited_at"] is not None, "pinned": r["pinned"],
                     "views": r["views"], "likes": r["likes"], "comments": r["comments"], "liked": r["liked"], "saved": r["saved"],
-                    "imgs": list(r["imgs"] or []), "media": media.get(r["id"], []), "mine": r["user_id"] == viewer, "can_edit": r["user_id"] == viewer or staff})
+                    "imgs": list(r["imgs"] or []), "media": media.get(r["id"], []), "files": files.get(r["id"], []), "mine": r["user_id"] == viewer, "can_edit": r["user_id"] == viewer or staff})
     return out
 
 
@@ -1012,7 +1037,9 @@ async def a_post_get(request):
         "EXISTS(SELECT 1 FROM forum_likes l WHERE l.kind='c' AND l.target_id=c.id AND l.user_id=$2) liked "
         "FROM forum_comments c WHERE c.post_id=$1 ORDER BY c.id LIMIT 600", pid, me)
     um = await users_map([c["user_id"] for c in crow])
-    comments = [{"id": c["id"], "user": um.get(c["user_id"]) or ghost(c["user_id"]), "parent": c["parent_id"], "body": "" if c["deleted"] else c["body"],
+    import forum_wave
+    cmedia = await forum_wave.comment_media_of([c["id"] for c in crow if not c["deleted"]])
+    comments = [{"id": c["id"], "media": [] if c["deleted"] else cmedia.get(c["id"], []), "user": um.get(c["user_id"]) or ghost(c["user_id"]), "parent": c["parent_id"], "body": "" if c["deleted"] else c["body"],
                  "deleted": c["deleted"], "ts": c["created_at"].timestamp(), "likes": c["likes"], "liked": c["liked"],
                  "mine": c["user_id"] == me, "can_delete": c["user_id"] == me or staff,
                  "edited": c["edited_at"] is not None and not c["deleted"], "can_edit": c["user_id"] == me and not c["deleted"]} for c in crow]
@@ -1065,8 +1092,10 @@ async def a_post_create(request):
     body = str(form.get("body") or "").strip()[:BODY_MAX]
     board = to_int(form.get("board_id")) or None
     files = await _images_from_form(form)
-    if not body and not files:
-        raise FErr(400, "empty", "Напишите текст или добавьте фото или видео")
+    import forum_wave
+    docs = await forum_wave.files_from_form(form, uid=me)
+    if not body and not files and not docs:
+        raise FErr(400, "empty", "Напишите текст или добавьте фото, видео или файл")
     if board:
         b = await P().fetchrow("SELECT admin_only FROM forum_boards WHERE id=$1", board)
         if not b:
@@ -1076,6 +1105,7 @@ async def a_post_create(request):
     pid = await P().fetchval("INSERT INTO forum_posts(user_id,board_id,title,body) VALUES($1,$2,$3,$4) RETURNING id", me, board, title, body)
     for data, mime in files:
         await P().execute("INSERT INTO forum_images(post_id,data,mime) VALUES($1,$2,$3)", pid, data, mime)
+    await forum_wave.files_save(pid, docs)
     await mentions(f"{title}\n{body}", me, pid)
     return J({"ok": True, "id": pid})
 
@@ -1096,9 +1126,10 @@ async def a_post_edit(request):
     if (request.content_type or "").startswith("multipart/"):
         d = await request.clone(client_max_size=POST_BODY_MAX).post()
         remove = [to_int(x) for x in str(d.get("remove") or "").split(",") if x.strip()]
+        remove_files = [to_int(x) for x in str(d.get("remove_files") or "").split(",") if x.strip()]
         multipart = True
     else:
-        d, remove, multipart = await jbody(request), [], False
+        d, remove, remove_files, multipart = await jbody(request), [], [], False
     pid = to_int(d.get("id"))
     await _own_post(me, pid)
     title = str(d.get("title") or "").strip()[:TITLE_MAX]
@@ -1106,8 +1137,14 @@ async def a_post_edit(request):
     # сначала проверяем всё, и только потом удаляем/вставляем — при ошибке пост остаётся как был
     cnt, sz = await P().fetchrow("SELECT count(*)::int, coalesce(sum(octet_length(data)),0)::bigint FROM forum_images WHERE post_id=$1 AND NOT (id=ANY($2::int[]))", pid, remove)
     files = await _images_from_form(d, cnt, sz) if multipart else []
-    if not body and not files and not cnt:
+    import forum_wave
+    fc, fsz = await P().fetchrow("SELECT count(*)::int, coalesce(sum(size),0)::bigint FROM forum_files WHERE post_id=$1 AND NOT (id=ANY($2::int[]))", pid, remove_files)
+    docs = await forum_wave.files_from_form(d, fc, fsz, uid=me) if multipart else []
+    if not body and not files and not cnt and not docs and not fc:
         raise FErr(400, "empty", "Пост не может быть пустым")
+    if remove_files:
+        await P().execute("DELETE FROM forum_files WHERE post_id=$1 AND id=ANY($2::int[])", pid, remove_files)
+    await forum_wave.files_save(pid, docs)
     if remove:
         await P().execute("DELETE FROM forum_images WHERE post_id=$1 AND id=ANY($2::int[])", pid, remove)
     await P().execute("UPDATE forum_posts SET title=$2,body=$3,edited_at=now() WHERE id=$1", pid, title, body)
@@ -1172,10 +1209,20 @@ async def a_comment(request):
     me = request["fuid"]
     if not bm.rate_ok(("fcom", me), 3):
         raise FErr(429, "too_fast", "Не так быстро")
-    d = await jbody(request)
+    import forum_wave
+    media = []
+    if (request.content_type or "").startswith("multipart/"):
+        d = await request.clone(client_max_size=30 * 1024 * 1024).post()
+        media = await forum_wave.comment_media_from_form(d)
+        if d.get("gif"):                         # GIF из «Моих GIF» / поиска — уходит картинкой
+            import forum_gifs
+            gd, gm, _gn = await forum_gifs.for_send(me, d.get("gif"))
+            media.append({"kind": "image", "mime": gm or "image/gif", "data": gd, "name": "", "dur": 0, "wave": ""})
+    else:
+        d = await jbody(request)
     pid = to_int(d.get("post_id"))
     body = str(d.get("body") or "").strip()[:COMMENT_MAX]
-    if not body:
+    if not body and not media:
         raise FErr(400, "empty", "Пустой комментарий")
     post = await P().fetchrow("SELECT user_id FROM forum_posts WHERE id=$1 AND NOT deleted", pid)
     if not post:
@@ -1189,6 +1236,7 @@ async def a_comment(request):
         elif par["parent_id"]:
             parent = par["parent_id"]    # глубже одного уровня не вкладываем — ответ уходит в ветку верхнего комментария
     cid = await P().fetchval("INSERT INTO forum_comments(post_id,user_id,parent_id,body) VALUES($1,$2,$3,$4) RETURNING id", pid, me, parent, body)
+    await forum_wave.comment_media_save(cid, media)
     got = await mentions(body, me, pid, cid)
     if par and par["user_id"] != me and par["user_id"] not in got:
         await notify(par["user_id"], "reply", me, pid, cid)
@@ -1206,7 +1254,7 @@ async def a_comment_edit(request):
     d = await jbody(request)
     cid = to_int(d.get("id"))
     body = str(d.get("body") or "").strip()[:COMMENT_MAX]
-    if not body:
+    if not body and not await P().fetchval("SELECT 1 FROM forum_comment_media WHERE comment_id=$1", cid):
         raise FErr(400, "empty", "Пустой комментарий")
     r = await P().fetchrow("SELECT user_id,post_id,body FROM forum_comments WHERE id=$1 AND NOT deleted", cid)
     if not r:
@@ -1334,9 +1382,16 @@ def attach_info(fname, mime):
 EM_RE = re.compile(r":em(\d{1,9}):")
 
 
+TOK_WAVE_RE = re.compile(r"\[\[wave:[A-Za-z0-9_\-]{4,700}\]\]")
+TOK_STK_RE = re.compile(r"\[\[stk:\d{1,9}\]\]")
+
+
 def strip_em(s):
-    """Эмодзи из паков в тексте записаны токеном :em123: — в списках и пушах заменяем на обычный смайлик."""
-    return EM_RE.sub("🙂", s or "")
+    """Эмодзи из паков в тексте записаны токеном :em123:, трек WAVE — [[wave:…]], стикер в посте — [[stk:N]]:
+    в списках и пушах заменяем на смайлик / «🎵 Трек» / «🖼 Стикер»."""
+    s = TOK_WAVE_RE.sub("🎵 Трек", s or "")
+    s = TOK_STK_RE.sub("🖼 Стикер", s)
+    return EM_RE.sub("🙂", s)
 
 
 def last_preview(r):
@@ -2860,7 +2915,8 @@ async def _pm_list(uid):
 @api
 async def a_pmusic_list(request):
     uid = to_int(request.query.get("id")) or request["fuid"]
-    return J({"tracks": await _pm_list(uid), "max": PM_MAX, "file_mb": PM_FILE_MAX // (1024 * 1024)})
+    import forum_wave
+    return J({"tracks": await _pm_list(uid), "max": PM_MAX * await forum_wave.mult(request["fuid"]), "file_mb": PM_FILE_MAX // (1024 * 1024)})
 
 
 @api
@@ -2869,8 +2925,10 @@ async def a_pmusic_add(request):
     uid = request["fuid"]
     if not bm.rate_ok(("pmadd", uid), 2):
         raise FErr(429, "too_fast", "Не так быстро")
-    if await P().fetchval("SELECT count(*) FROM forum_profile_music WHERE user_id=$1", uid) >= PM_MAX:
-        raise FErr(400, "limit", f"В профиле может быть не больше {PM_MAX} треков — удалите лишние")
+    import forum_wave
+    pm_max = PM_MAX * await forum_wave.mult(uid)
+    if await P().fetchval("SELECT count(*) FROM forum_profile_music WHERE user_id=$1", uid) >= pm_max:
+        raise FErr(400, "limit", f"В профиле может быть не больше {pm_max} треков — удалите лишние")
     pos = await P().fetchval("SELECT COALESCE(MAX(pos),0)+1 FROM forum_profile_music WHERE user_id=$1", uid)
     if (request.content_type or "").startswith("multipart/"):
         form = await request.post()
@@ -2968,6 +3026,7 @@ def install(app, bot_module):
     global bm
     bm = bot_module
     app.middlewares.append(cors_mw)
+    app.middlewares.append(sec_mw)
     r = app.router
     r.add_get("/forum", page)
     r.add_get("/forum/", page)
@@ -3056,6 +3115,10 @@ def install(app, bot_module):
     forum_fcm.install(r, A)                    # push-токены устройств (FCM)
     import forum_calls
     forum_calls.install(r, A)                  # звонки: личные и групповые (WebRTC, сигнализация через long-poll)
+    import forum_wave
+    forum_wave.install(r, A)                   # свои треки в BAZAR WAVE, файлы в постах, медиа в комментариях, Premium
+    import forum_secret
+    forum_secret.install(r, A)                 # секретные чаты со сквозным шифрованием (E2E)
     r.add_post(A + "/support/{act}", a_support_act)
     X = A + "/x"
     r.add_get(X + "/profile", a_x_profile)
@@ -3086,6 +3149,9 @@ async def start(bot_module):
     if not await bm.pool.fetchval("SELECT 1 FROM forum_boards LIMIT 1"):
         for name, emoji, sort, admin_only in SEED_BOARDS:
             await bm.pool.execute("INSERT INTO forum_boards(name,emoji,sort,admin_only) VALUES($1,$2,$3,$4)", name, emoji, sort, admin_only)
+    import forum_wave, forum_secret
+    await bm.pool.execute(forum_wave.DDL)          # WAVE-треки, файлы постов, медиа комментариев, Premium
+    await bm.pool.execute(forum_secret.DDL)        # секретные чаты (только шифртекст)
     import forum_fcm
     await forum_fcm.start(bm)                      # таблица push-токенов + чтение ключа FCM
     import forum_calls
