@@ -1,0 +1,36 @@
+/* ===== файлы в постах, вложения комментариев, Premium ===== */
+.fcards{display:flex;flex-direction:column;gap:8px;margin:10px 14px 4px}
+.fcard{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card2);border:1px solid var(--line);color:var(--txt);text-decoration:none;position:relative}
+.fcard:active{transform:scale(.985)}
+.fcard .fi{flex:none;min-width:46px;height:46px;border-radius:13px;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:.75rem;letter-spacing:.4px;padding:0 4px}
+.fcard .ft{flex:1;min-width:0;display:flex;flex-direction:column}
+.fcard .ft b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9375rem}
+.fcard .ft small{color:var(--dim)}
+.fcard .fd{flex:none;color:var(--dim)}
+.fcard .fd .i{width:22px;height:22px}
+.fx{flex:none;border:0;background:rgba(0,0,0,.45);color:#fff;width:26px;height:26px;border-radius:50%;font-size:.75rem;display:grid;place-items:center;padding:0}
+#pAtt{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#pAtt .wvrow{position:relative}
+#pAtt .wvrow .fx{position:absolute;right:8px;bottom:8px}
+#pAtt .skrow{display:flex;gap:8px;flex-wrap:wrap}
+#pAtt .skp{position:relative;width:84px;height:84px;border-radius:14px;background:var(--card);display:grid;place-items:center}
+#pAtt .skp img,#pAtt .skp video{width:100%;height:100%;object-fit:contain}
+#pAtt .skp .fx{position:absolute;right:2px;top:2px}
+.post .pb .stkin{display:block}
+.cmx{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.cmm{border-radius:14px;overflow:hidden;max-width:min(260px,100%);background:var(--card)}
+.cmm img,.cmm video{display:block;max-width:100%;max-height:300px;object-fit:cover}
+.cmx .vm{max-width:280px}
+.cm-att{display:flex;gap:8px;padding:8px 12px 0;overflow-x:auto;background:var(--bg)}
+.cm-att[hidden]{display:none}
+.cmp{position:relative;flex:none;width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--card)}
+.cmp img,.cmp video{width:100%;height:100%;object-fit:cover}
+.cmp button{position:absolute;right:3px;top:3px;border:0;background:rgba(0,0,0,.55);color:#fff;width:22px;height:22px;border-radius:50%;font-size:.6875rem;padding:0}
+.cform .attb{flex:none}
+.prem{display:inline-block;margin-left:4px;color:#ffcf5a;font-size:.8em;vertical-align:1px;text-shadow:0 0 8px rgba(255,207,90,.6)}
+.prem.big{font-size:3rem;margin:0;display:block}
+.prm{padding:6px 0 30px}
+.prm-h{text-align:center;padding:10px 16px 18px}
+.prm-h h2{margin:6px 0 4px}
+.prm-h p{color:var(--dim);margin:0}
+.prm-n{color:var(--dim);padding:6px 20px;text-align:center}
