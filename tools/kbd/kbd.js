@@ -9,6 +9,7 @@
      gif   — показывать вкладку GIF; fixed — панель прижата к низу экрана (для страниц, которые прокручиваются);
      emoji — вставить текст; sticker — отправить стикер по id; gifSend — отправить GIF (ref «s<id>» / «g<id>»). */
 const KB=(()=>{
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};   // своя копия: раньше её тут не было — клик по стикеру/GIF падал с ReferenceError до отправки
 const CATS=[
  ['😀','Смайлики','😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🫠 🫣 🫡'],
  ['👋','Жесты','👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 👀 👅 👄 🧠 🫀 🫶 💋 🙈 🙉 🙊'],
@@ -148,8 +149,8 @@ function open(o){
     const clr=e.target.closest('[data-clr]');if(clr){e.stopPropagation();if(clr.dataset.clr==='e')ls.set('emo_recent','[]');else ls.set('stk_recent','[]');draw();return}
     const j=e.target.closest('[data-j]');if(j){$$('.kb-strip button',top).forEach(x=>x.classList.toggle('on',x===j));
       const v=j.dataset.j;if(v==='rec')body.scrollTo({top:0,behavior:'smooth'});else scrollTo_(`h4[data-s="${v}"]`);return}
-    const gi=e.target.closest('.gi[data-gif]');if(gi){if(lpHit){lpHit=false;return}pop(gi);vib(8);if(o.gifSend)o.gifSend(gi.dataset.gif);return}
-    const s=e.target.closest('button[data-s]');if(s){const id=+s.dataset.s;stkPushR(id);pop(s);vib(8);if(o.sticker)o.sticker(id);return}
+    const gi=e.target.closest('.gi[data-gif]');if(gi){if(lpHit){lpHit=false;return}if(o.gifSend)o.gifSend(gi.dataset.gif);pop(gi);vib(8);return}
+    const s=e.target.closest('button[data-s]');if(s){const id=+s.dataset.s;stkPushR(id);if(o.sticker)o.sticker(id);pop(s);vib(8);return}
     const em=e.target.closest('[data-e]');if(em){const v=em.dataset.e;emoPush(v);if(o.emoji)o.emoji(v);vib(5)}});
   draw();
   api('/stickers/mine').then(r=>{packs=r.packs||[];packsOk=true;if(panel.isConnected&&tab!=='g'){const sc=body.scrollTop;draw();body.scrollTop=sc}}).catch(()=>{packsOk=true});
