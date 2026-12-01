@@ -436,7 +436,7 @@ nav.bar .badge{top:0;right:calc(50% - 20px)}
 
 /* =================== АНИМАЦИИ =================== */
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes slideR{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
 @keyframes popIn{0%{opacity:0;transform:scale(.6)}60%{transform:scale(1.06)}100%{opacity:1;transform:none}}
@@ -465,16 +465,16 @@ nav.bar .badge{top:0;right:calc(50% - 20px)}
 
 /* вход на экран: сам экран + каскад карточек */
 #view.enter{animation:fadeIn .28s var(--ease) both}
-#view .post,#view .grow,#view .crow,#view .tcard,#view .cmt,#view .row,#view .hero,#view .compose-row,#view .pills,#view .stitle,#view .pick,#view .pad>.glass,#view .stats3,#view .ph2,#view .search-box,#view .emos{animation:fadeUp .5s var(--ease) backwards}
-#view .tcard{animation-name:slideR}
-#view .cmt.rep{animation-name:slideR}
-#view .post:nth-child(2),#view .grow:nth-child(2),#view .crow:nth-child(2),#view .tcard:nth-child(2),#view .cmt:nth-child(2),#view .row:nth-child(2){animation-delay:.05s}
-#view .post:nth-child(3),#view .grow:nth-child(3),#view .crow:nth-child(3),#view .tcard:nth-child(3),#view .cmt:nth-child(3),#view .row:nth-child(3){animation-delay:.1s}
-#view .post:nth-child(4),#view .grow:nth-child(4),#view .crow:nth-child(4),#view .tcard:nth-child(4),#view .cmt:nth-child(4),#view .row:nth-child(4){animation-delay:.15s}
-#view .post:nth-child(5),#view .grow:nth-child(5),#view .crow:nth-child(5),#view .tcard:nth-child(5),#view .cmt:nth-child(5),#view .row:nth-child(5){animation-delay:.2s}
-#view .post:nth-child(6),#view .grow:nth-child(6),#view .crow:nth-child(6),#view .tcard:nth-child(6),#view .cmt:nth-child(6),#view .row:nth-child(6){animation-delay:.25s}
-#view .post:nth-child(7),#view .grow:nth-child(7),#view .crow:nth-child(7),#view .tcard:nth-child(7),#view .cmt:nth-child(7),#view .row:nth-child(7){animation-delay:.3s}
-#view .post:nth-child(8),#view .grow:nth-child(8),#view .crow:nth-child(8),#view .tcard:nth-child(8),#view .cmt:nth-child(8),#view .row:nth-child(8){animation-delay:.35s}
+#view.enter .post,#view.enter .grow,#view.enter .crow,#view.enter .tcard,#view.enter .cmt,#view.enter .row,#view.enter .hero,#view.enter .compose-row,#view.enter .pills,#view.enter .stitle,#view.enter .pick,#view.enter .pad>.glass,#view.enter .stats3,#view.enter .ph2,#view.enter .search-box,#view.enter .emos{animation:fadeUp .42s var(--ease) backwards}
+#view.enter .tcard{animation-name:slideR}
+#view.enter .cmt.rep{animation-name:slideR}
+#view.enter .post:nth-child(2),#view.enter .grow:nth-child(2),#view.enter .crow:nth-child(2),#view.enter .tcard:nth-child(2),#view.enter .cmt:nth-child(2),#view.enter .row:nth-child(2){animation-delay:.05s}
+#view.enter .post:nth-child(3),#view.enter .grow:nth-child(3),#view.enter .crow:nth-child(3),#view.enter .tcard:nth-child(3),#view.enter .cmt:nth-child(3),#view.enter .row:nth-child(3){animation-delay:.1s}
+#view.enter .post:nth-child(4),#view.enter .grow:nth-child(4),#view.enter .crow:nth-child(4),#view.enter .tcard:nth-child(4),#view.enter .cmt:nth-child(4),#view.enter .row:nth-child(4){animation-delay:.15s}
+#view.enter .post:nth-child(5),#view.enter .grow:nth-child(5),#view.enter .crow:nth-child(5),#view.enter .tcard:nth-child(5),#view.enter .cmt:nth-child(5),#view.enter .row:nth-child(5){animation-delay:.2s}
+#view.enter .post:nth-child(6),#view.enter .grow:nth-child(6),#view.enter .crow:nth-child(6),#view.enter .tcard:nth-child(6),#view.enter .cmt:nth-child(6),#view.enter .row:nth-child(6){animation-delay:.25s}
+#view.enter .post:nth-child(7),#view.enter .grow:nth-child(7),#view.enter .crow:nth-child(7),#view.enter .tcard:nth-child(7),#view.enter .cmt:nth-child(7),#view.enter .row:nth-child(7){animation-delay:.3s}
+#view.enter .post:nth-child(8),#view.enter .grow:nth-child(8),#view.enter .crow:nth-child(8),#view.enter .tcard:nth-child(8),#view.enter .cmt:nth-child(8),#view.enter .row:nth-child(8){animation-delay:.35s}
 #view .compose-row{animation-delay:.05s}#view .pills{animation-delay:.1s}#view .hero{animation-delay:.15s}
 .post.full{animation-name:fadeIn!important}
 
@@ -882,8 +882,7 @@ mark.sm.cur{background:#ffd65a;color:#1b1630;box-shadow:0 0 0 2px rgba(255,214,9
 .cmt{transition:opacity .25s}
 .cmt.pend{opacity:.6}
 .cmt.pend .ca{pointer-events:none}
-@media (prefers-reduced-motion:reduce){.mrow.in{animation:none}}
-.mrow.gone{transition:opacity .25s,transform .3s,max-height .3s .15s,margin .3s .15s;opacity:0;transform:scale(.85);max-height:0!important;margin:-4px 0;overflow:hidden;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.mrow.in,#view.enter,#view.enter *{animation:none!important}}
 .swr{position:absolute;right:12px;width:32px;height:32px;margin-top:-16px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--txt);opacity:0;transform:scale(.4);pointer-events:none;z-index:0;transition:background .15s,color .15s}
 .swr svg{width:18px;height:18px}
 .swr.hit{background:var(--acc);color:#fff}
@@ -1574,8 +1573,10 @@ function animSwap(n,u){const v=document.createElement('video');v.className=n.cla
   ['muted','loop','autoplay','playsinline','webkit-playsinline'].forEach(a=>v.setAttribute(a,''));v.setAttribute('aria-hidden','true');v.dataset.bdone=n.dataset.bdone;if(n.dataset.em){v.dataset.em=n.dataset.em;v.contentEditable='false'}v.src=u;
   if(n.parentNode)n.replaceWith(v);if(ANIO)ANIO.observe(v)}
 function hyd1(n){const s=n.dataset.bsrc,g=n.dataset.bbg;
-  if(s&&n.dataset.bdone!==s){n.dataset.bdone=s;blobOf(s).then(u=>{if(n.tagName==='IMG'&&(BTYPE.get(u)||'').indexOf('video/')===0){animSwap(n,u);return}n.src=u+(n.tagName==='VIDEO'?'#t=0.1':'')}).catch(()=>n.dispatchEvent(new Event('error')))}
-  if(g&&n.dataset.bdoneg!==g){n.dataset.bdoneg=g;blobOf(g).then(u=>{n.style.backgroundImage='url('+u+')'}).catch(()=>{})}}
+  if(s&&n.dataset.bdone!==s&&BLOBU.has(s)&&n.tagName!=='VIDEO'&&(BTYPE.get(BLOBU.get(s))||'').indexOf('video/')!==0){n.dataset.bdone=s;n.src=BLOBU.get(s)}   // уже в памяти — ставим сразу, без мерцания при перерисовке
+  else if(s&&n.dataset.bdone!==s){n.dataset.bdone=s;blobOf(s).then(u=>{if(n.tagName==='IMG'&&(BTYPE.get(u)||'').indexOf('video/')===0){animSwap(n,u);return}n.src=u+(n.tagName==='VIDEO'?'#t=0.1':'')}).catch(()=>n.dispatchEvent(new Event('error')))}
+  if(g&&n.dataset.bdoneg!==g&&BLOBU.has(g)){n.dataset.bdoneg=g;n.style.backgroundImage='url('+BLOBU.get(g)+')'}
+  else if(g&&n.dataset.bdoneg!==g){n.dataset.bdoneg=g;blobOf(g).then(u=>{n.style.backgroundImage='url('+u+')'}).catch(()=>{})}}
 function hydrate(root){if(root.matches&&root.matches('[data-bsrc],[data-bbg]'))hyd1(root);if(root.querySelectorAll)root.querySelectorAll('[data-bsrc],[data-bbg]').forEach(hyd1)}
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)hydrate(n)}))).observe(document.documentElement,{childList:true,subtree:true});
 function saveBlob(path,name){toast('Загрузка…');blobOf(path).then(u=>{const a=document.createElement('a');a.href=u;a.download=name||'file';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}).catch(()=>toast('Не удалось скачать файл',1))}
@@ -1716,6 +1717,7 @@ async function viewSaved(el){el.innerHTML=`${head('Закладки',"","locatio
 let replyTo=null;
 async function viewPost(el,id){
   const d=await api('/post?id='+id);const p=d.post;replyTo=null;
+  {const live=new Set(d.comments.filter(c=>!c.deleted).map(c=>c.id));d.comments=d.comments.filter(c=>!c.deleted&&(!c.parent||live.has(c.parent)))}   // удалённый комментарий не оставляет ничего
   const top=d.comments.filter(c=>!c.parent),kids={};d.comments.filter(c=>c.parent).forEach(c=>(kids[c.parent]=kids[c.parent]||[]).push(c));
   const cm=(c,rep)=>`<div class="cmt ${rep?'rep':''}" data-cid="${c.id}">${av(c.user,'s')}<div class="cb"><div class="h"><b data-href="#/u/${c.user.id}">${esc(c.deleted?'—':c.user.name)}</b>${c.deleted?'':tags(c.user.sb)}<small>${ago(c.ts)}${c.edited?' · изм.':''}</small></div>${c.deleted?'<p class="del">Комментарий удалён</p>':`${c.body?`<p>${fmt(c.body)}</p>`:''}${CMX.html(c)}`}${c.deleted?'':`<div class="ca"><button data-act="clike" class="${c.liked?'on':''}">${sm('heart',16)}<span>${c.likes||''}</span></button><button data-act="creply" data-n="${esc(c.user.username||c.user.name)}">Ответить</button>${c.can_edit?'<button data-act="cedit">Изменить</button>':''}${c.can_delete?'<button data-act="cdel">Удалить</button>':''}</div>`}</div></div>`;
   el.innerHTML=`<div style="display:flex;flex-direction:column;min-height:100%"><div style="flex:1">${postCard(p,true)}<div class="cm-h glass" id="cmH"><span>Комментарии (${p.comments})</span>${IC.chevd}</div><div id="cmL">${top.length?top.map(c=>cm(c)+(kids[c.id]||[]).map(k=>cm(k,true)).join('')).join(''):'<div class="empty" style="padding:24px">Комментариев пока нет — будьте первым</div>'}</div></div>
@@ -1752,9 +1754,16 @@ async function viewPost(el,id){
       const ok=box.querySelector('[data-ce=ok]');ok.onclick=async()=>{const v=t.value.trim();if(!v){toast('Пустой комментарий',1);return}if(v===c.body){close();return}
         const ob=c.body;c.body=v;c.edited=true;pe.innerHTML=fmt(v);const sm_=row.querySelector('.h small');if(sm_)sm_.textContent=ago(c.ts)+' · изм.';close();
         post_('/comment/edit',{id:cid,body:v}).catch(x=>{c.body=ob;pe.innerHTML=fmt(ob);toast(x.message,1)})}}
-    else if(b.dataset.act==='cdel'){if(await confirmBox('Удалить комментарий?')){const row=b.closest('.cmt'),c=d.comments.find(x=>x.id===cid),html=row.outerHTML;
-      const nr=document.createElement('div');nr.innerHTML=cm(Object.assign({},c,{deleted:true}),row.classList.contains('rep'));const nn=nr.firstElementChild;nn.style.animation='none';row.replaceWith(nn);if(c)c.deleted=true;      // сразу «Комментарий удалён»
-      try{await post_('/comment/delete',{id:cid})}catch(x){const bk=document.createElement('div');bk.innerHTML=html;const bb=bk.firstElementChild;bb.style.animation='none';nn.replaceWith(bb);if(c)c.deleted=false;toast(x.message,1)}}}}}
+    else if(b.dataset.act==='cdel'){if(await confirmBox('Удалить комментарий?')){
+      const row=b.closest('.cmt'),c=d.comments.find(x=>x.id===cid),isRep=row.classList.contains('rep');
+      const rows=[row];if(!isRep){let n=row.nextElementSibling;while(n&&n.classList.contains('rep')){rows.push(n);n=n.nextElementSibling}}   // ответы ветки уходят вместе с комментарием
+      const fx=DUST.collapse(rows,300);
+      try{await Promise.all([post_('/comment/delete',{id:cid}),fx.finished])}
+      catch(x){fx.undo();toast(x.message,1);return}
+      const gone=new Set([cid]);d.comments.forEach(k=>{if(k.parent===cid)gone.add(k.id)});
+      d.comments=d.comments.filter(k=>!gone.has(k.id));cc=Math.max(0,cc-gone.size);setCc();
+      rows.forEach(n=>n.remove());
+      const cmL=$('#cmL',el);if(cmL&&!cmL.querySelector('.cmt'))cmL.innerHTML='<div class="empty" style="padding:24px">Комментариев пока нет — будьте первым</div>'}}}}
 
 /* ---------- действия над постами (делегирование) ---------- */
 document.addEventListener('click',async e=>{
@@ -2276,14 +2285,19 @@ async function viewChat(el,peer,G){
   const keyOf=m=>m.tmp?m.k:(kmap.get(+m.id)||'m'+m.id);
   const patchLog=(items,anim)=>{
     const old=new Map();Array.prototype.forEach.call(log.children,n=>{if(n._k)old.set(n._k,n)});
+    /* строки, которых больше нет на сервере (собеседник удалил): видимые — «пылью», остальные просто убираем */
+    const keep=new Set(items.map(it=>it.k)),goneN=new Set();
+    if(anim&&!document.hidden){const lr=log.getBoundingClientRect();
+      old.forEach((n,k)=>{if(keep.has(k)||n._dust||!n.classList.contains('mrow')||/^o\d/.test(k))return;const r=n.getBoundingClientRect();if(r.bottom>lr.top&&r.top<lr.bottom)goneN.add(n)})}
+    if(goneN.size){const arr=[...goneN];DUST.remove(arr).collapsed.then(()=>arr.forEach(n=>n.remove()))}
     const nodes=[],fresh=[],tp=document.createElement('template');
     items.forEach(it=>{const n=old.get(it.k);
       if(n&&n._h===it.h){old.delete(it.k);nodes.push(n);return}
       tp.innerHTML=it.h;const nn=tp.content.firstElementChild;nn._k=it.k;nn._h=it.h;
       if(n){old.delete(it.k);n.replaceWith(nn)}else if(it.row)fresh.push(nn);
       nodes.push(nn)});
-    let cur_=log.firstChild;nodes.forEach(n=>{if(n===cur_)cur_=cur_.nextSibling;else log.insertBefore(n,cur_)});
-    old.forEach(n=>n.remove());
+    let cur_=log.firstChild;nodes.forEach(n=>{while(cur_&&goneN.has(cur_))cur_=cur_.nextSibling;if(n===cur_)cur_=cur_.nextSibling;else log.insertBefore(n,cur_)});
+    old.forEach(n=>{if(!goneN.has(n))n.remove()});
     Array.prototype.slice.call(log.children).forEach(n=>{if(!n._k&&!n.classList.contains('swr')&&!(n.dataset&&/^tmp/.test(n.dataset.id||'')))n.remove()});   // служебные узлы (пустой чат); временные записи голосовых/кружков не трогаем
     if(anim&&fresh.length&&fresh.length<=3)fresh.forEach(n=>{n.classList.add('in');n.addEventListener('animationend',()=>n.classList.remove('in'),{once:true})})};
   const renderLog=(msgs,force,smooth)=>{
@@ -2374,16 +2388,23 @@ async function viewChat(el,peer,G){
     const p=pinList[pinIdx];if(p)jump(p.id);pinIdx=(pinIdx+1)%Math.max(1,pinList.length);drawPins()};
   async function act(kind,body,ok){try{await post_(X.ep(kind),X.body(body));if(ok)toast(ok);await draw()}catch(e){toast(e.message,1)}}
 
-  /* ----- удаление (с анимацией) ----- */
+  /* ----- удаление (с анимацией «пыль», как в Telegram) ----- */
+  const orphanDays=nodes=>{const set=new Set(nodes),res=[];const kids=Array.prototype.slice.call(log.children);
+    kids.forEach((n,i)=>{if(!n.classList.contains('cday')||n._dust)return;let j=i+1,any=false;
+      while(j<kids.length&&!kids[j].classList.contains('cday')){if(!set.has(kids[j])&&!kids[j]._dust)any=true;j++}
+      if(!any&&j>i+1)res.push(n)});return res};
   async function delMany(ids,forAll){
     busy=true;
     const nodes=ids.map(id=>log.querySelector('[data-mid="'+id+'"]')).filter(Boolean);
-    nodes.forEach(n=>{n.style.maxHeight=n.offsetHeight+'px'});void log.offsetHeight;nodes.forEach(n=>n.classList.add('gone'));
+    const fx=DUST.remove(nodes.concat(orphanDays(nodes)));          // снимок → пыль + схлопывание слота
     let er=null;
     const req=(async()=>{for(let i=0;i<ids.length;i+=50){try{await post_(X.ep('delete'),X.body({ids:ids.slice(i,i+50),for_all:forAll}))}catch(e){er=e;break}}})();
-    await Promise.all([req,sleep_(480)]);busy=false;if(er){nodes.forEach(n=>{n.classList.remove('gone');n.style.maxHeight=''});toast(er.message,1)}
+    await Promise.all([req,fx.collapsed]);
+    if(er){fx.undo();toast(er.message,1)}
+    else{const gone=new Set(ids.map(Number));cur=cur.filter(m=>!gone.has(Number(m.id)));out=out.filter(o=>!gone.has(Number(o.sid)))}
+    busy=false;
     if(replyTo&&ids.includes(+replyTo.id)||editing&&ids.includes(+editing.id))clearBar();
-    try{await draw()}catch(e){}}
+    try{await draw(true)}catch(e){}}
   const delMsg=(m,forAll)=>delMany([m.id],forAll);
   const nMsg=n=>n+' '+plural(n,'сообщение','сообщения','сообщений');
   /* спросить «как удалить» и удалить пачку; true — удалили */
@@ -2520,7 +2541,7 @@ async function viewChat(el,peer,G){
   const track=async p=>{inflight++;try{return await p}finally{inflight--}};
   const sched=()=>{clearTimeout(dT);dT=setTimeout(()=>{draw().catch(()=>{})},150)};
   function pushOut(o){o.k='o'+(++oSeq);o.tmp=1;o.mine=true;o.uid=meId;o.ts=Date.now()/1000;o.state='send';o.id=o.k;o.sid=null;
-    out.push(o);renderLog(cur,true,true);oChain=oChain.then(()=>runOut(o));vib(6)}      // 1) показали  2) очередь отправляет по одному, по порядку
+    out.push(o);renderLog(cur,true,false);oChain=oChain.then(()=>runOut(o));vib(6)}      // 1) показали  2) очередь отправляет по одному, по порядку
   async function runOut(o){
     if(o.dead)return;o.state='send';
     try{
@@ -2579,6 +2600,7 @@ async function viewChat(el,peer,G){
     if(e.key==='Escape'&&(editing||replyTo))clearBar()};
   if(jmp)openSearch(jmp.q,jmp.id)}
 
+{{inc:dust/dust.js}}
 {{inc:groups/groups.js}}
 {{inc:chatstyle/chatstyle.js}}
 {{inc:music/music.js}}
@@ -3078,6 +3100,7 @@ function softRefresh(rv){clearTimeout(srT);srT=setTimeout(()=>{
   const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
   if([...document.querySelectorAll('#view textarea,#view input')].some(x=>x.value&&x.type!=='checkbox'&&x.type!=='radio'))return;
   SOFTR=true;render()},150)}
+let enT=0;
 async function render(){
   const app=$('#app');const soft=SOFTR;SOFTR=false;const my=++rid;clearInterval(chatT);applyTheme();LOCAL_URLS.splice(0).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
   const h=(location.hash||'#/').replace(/^#\/?/,'');const [r,a,b]=h.split('/');
@@ -3129,7 +3152,7 @@ async function render(){
     else fn=()=>viewFeed(t);
     await fn();
     if(my!==rid)return;
-    v.innerHTML='';if(!soft){v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}v.appendChild(t);if(soft)v.scrollTop=st0;
+    v.innerHTML='';if(!soft){v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(enT);enT=setTimeout(()=>v.classList.remove('enter'),950)}v.appendChild(t);if(soft)v.scrollTop=st0;
     paintAv('#hdrAv2');chrome();
     if(r==='c'||r==='g'||r==='sc'){v.style.overflow='hidden';t.style.height='100%';const lg=$('#log',t);if(lg)lg.scrollTop=lg.scrollHeight}else v.style.overflow='';
   }catch(e){if(my===rid&&!soft)v.innerHTML=`<div class="empty"><div class="big">${IC.bellbig}</div>${esc(e.message)}<br><br><button class="btn ghost" onclick="render()">Повторить</button></div>`}

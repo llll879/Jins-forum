@@ -1270,6 +1270,36 @@ async def a_comment_edit(request):
     return J({"ok": True, "edited": body != r["body"]})
 
 
+async def purge_comments(cid):
+    """Полное удаление комментария: сам комментарий, ответы в его ветке (вложенность — один уровень), лайки, уведомления,
+    жалобы и медиа (forum_comment_media удаляется каскадом). От комментария не остаётся ни строки в БД, ни следа в ленте."""
+    ids = [r["id"] for r in await P().fetch("SELECT id FROM forum_comments WHERE id=$1 OR parent_id=$1", cid)]
+    if not ids:
+        return []
+    async with P().acquire() as c:
+        async with c.transaction():
+            await c.execute("DELETE FROM forum_likes WHERE kind='c' AND target_id=ANY($1::int[])", ids)
+            await c.execute("DELETE FROM forum_notifs WHERE comment_id=ANY($1::int[])", ids)
+            await c.execute("DELETE FROM forum_reports WHERE kind='c' AND target_id=ANY($1::int[])", ids)
+            await c.execute("DELETE FROM forum_comments WHERE id=ANY($1::int[])", ids)
+    return ids
+
+
+async def purge_old_deleted_comments():
+    """Разовая уборка «хвостов» старого мягкого удаления: комментарии с deleted=TRUE стираются насовсем.
+    Живые ответы на них не теряем — они становятся обычными комментариями верхнего уровня."""
+    old = [r["id"] for r in await P().fetch("SELECT id FROM forum_comments WHERE deleted")]
+    if not old:
+        return
+    async with P().acquire() as c:
+        async with c.transaction():
+            await c.execute("UPDATE forum_comments SET parent_id=NULL WHERE parent_id=ANY($1::int[]) AND NOT deleted", old)
+            await c.execute("DELETE FROM forum_likes WHERE kind='c' AND target_id=ANY($1::int[])", old)
+            await c.execute("DELETE FROM forum_notifs WHERE comment_id=ANY($1::int[])", old)
+            await c.execute("DELETE FROM forum_reports WHERE kind='c' AND target_id=ANY($1::int[])", old)
+            await c.execute("DELETE FROM forum_comments WHERE id=ANY($1::int[])", old)
+
+
 @api
 async def a_comment_delete(request):
     me = request["fuid"]
@@ -1279,8 +1309,8 @@ async def a_comment_delete(request):
         raise FErr(404, "not_found")
     if r["user_id"] != me and not await is_staff(me):
         raise FErr(403, "forbidden")
-    await P().execute("UPDATE forum_comments SET deleted=TRUE WHERE id=$1", cid)
-    return J({"ok": True})
+    ids = await purge_comments(cid)
+    return J({"ok": True, "ids": ids})
 
 
 @api
@@ -3140,6 +3170,7 @@ async def start(bot_module):
     global bm
     bm = bot_module
     await bm.pool.execute(DDL)
+    await purge_old_deleted_comments()             # старые «удалённые» комментарии стираем окончательно
     import forum_groups, forum_names
     await bm.pool.execute(forum_names.DDL)         # внутренние юзернеймы и ссылки exg/имя
     await bm.pool.execute(forum_groups.DDL)        # группы, каналы, стикеры (после forum_boards / forum_notifs / direct_messages)
