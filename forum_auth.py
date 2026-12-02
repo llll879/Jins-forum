@@ -190,7 +190,7 @@ async def send_mail(to, subject, text, html):
         async with r:
             if r.status >= 300:
                 raise RuntimeError("%s -> %s %s" % (prov, r.status, (await r.text())[:300]))
-    except F().FErr:
+    except FErr:
         raise
     except Exception as e:
         log.error("не удалось отправить письмо: %s", e)
@@ -704,7 +704,7 @@ async def a_google_cb(request):
             else:
                 uid = await create_account(name, email=email, google=(sub, email))
         await P().execute("UPDATE forum_login SET user_id=$2 WHERE code=$1", state, uid)
-    except F().FErr as e:
+    except FErr as e:
         return await fail(e.msg)
     except Exception:
         log.exception("google callback")
