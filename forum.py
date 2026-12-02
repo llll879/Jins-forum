@@ -385,12 +385,17 @@ async def a_login(request):
     try:
         d = await jbody(request)
         ip = _client_ip(request)
-        login = _clean_login(d.get("login"))
+        ident = str(d.get("login") or "").strip()
+        by_mail = "@" in ident[1:]                                 # «почта + пароль» тоже работает
+        login = ident.lower()[:254] if by_mail else _clean_login(ident)
         pw = d.get("password")
         if _too_many(_auth_fail, ("ip", ip), 20, 600) or _too_many(_auth_fail, ("login", login), 8, 600):
             raise FErr(429, "too_fast", "Слишком много попыток. Подождите несколько минут")
-        row = await P().fetchrow("SELECT user_id,pass_hash FROM forum_accounts WHERE login=$1", login) if login else None
-        ok = bool(row) and isinstance(pw, str) and 0 < len(pw) <= PASS_MAX and await asyncio.to_thread(_check_pw, pw, row["pass_hash"])
+        if by_mail:
+            row = await P().fetchrow("SELECT a.user_id,a.pass_hash FROM forum_emails e JOIN forum_accounts a ON a.user_id=e.user_id WHERE e.email=$1", login)
+        else:
+            row = await P().fetchrow("SELECT user_id,pass_hash FROM forum_accounts WHERE login=$1", login) if login else None
+        ok = bool(row) and bool(row["pass_hash"]) and isinstance(pw, str) and 0 < len(pw) <= PASS_MAX and await asyncio.to_thread(_check_pw, pw, row["pass_hash"])
         if not ok:
             if not row:
                 await asyncio.to_thread(_check_pw, "x", _DUMMY_HASH)        # одинаковое время ответа: логин не угадать по задержке
@@ -407,28 +412,6 @@ async def a_login(request):
 
 
 _DUMMY_HASH = "scrypt$16384$8$1$" + "00" * 16 + "$" + "00" * 32
-
-
-@api
-async def a_password(request):
-    """Смена пароля (только обычный аккаунт). Остальные сессии выходят."""
-    uid = request["fuid"]
-    if is_biz(uid):
-        raise FErr(400, "not_simple", "У бизнес-аккаунта нет пароля — вход через Telegram")
-    d = await jbody(request)
-    if _too_many(_auth_fail, ("pw", uid), 5, 600):
-        raise FErr(429, "too_fast", "Слишком много попыток. Подождите несколько минут")
-    row = await P().fetchrow("SELECT pass_hash FROM forum_accounts WHERE user_id=$1", uid)
-    old = d.get("old")
-    if not row or not isinstance(old, str) or not await asyncio.to_thread(_check_pw, old, row["pass_hash"]):
-        _bump(_auth_fail, ("pw", uid))
-        raise FErr(403, "bad_credentials", "Текущий пароль неверный")
-    new = d.get("new")
-    _check_password(new)
-    await P().execute("UPDATE forum_accounts SET pass_hash=$2 WHERE user_id=$1", uid, await asyncio.to_thread(_hash_pw, new))
-    h = request.headers.get("Authorization") or ""
-    await P().execute("DELETE FROM forum_sessions WHERE user_id=$1 AND token<>$2", uid, h[7:].strip())
-    return J({"ok": True})
 
 
 # ============================================================================ конфиденциальность
@@ -552,7 +535,8 @@ async def a_session_end(request):
 # ============================================================================ вход через бота
 async def a_boot(request):
     boards = [dict(r) for r in await P().fetch("SELECT id,name,emoji,admin_only FROM forum_boards ORDER BY sort,id")]
-    return J({"boards": boards, "bot": bm.BOT_USERNAME, "name": "BAZAR"})
+    import forum_auth
+    return J({"boards": boards, "bot": bm.BOT_USERNAME, "name": "BAZAR", "providers": forum_auth.providers()})
 
 
 async def a_auth_start(request):
@@ -564,10 +548,18 @@ async def a_auth_start(request):
 
 
 async def a_auth_poll(request):
-    code = (request.query.get("code") or "").strip()
-    row = await P().fetchrow("SELECT user_id FROM forum_login WHERE code=$1 AND created_at > now() - interval '15 minutes'", code)
+    code = (request.query.get("code") or "").strip()[:80]
+    row = await P().fetchrow("SELECT user_id,kind,done,err FROM forum_login WHERE code=$1 AND created_at > now() - interval '15 minutes'", code)
     if not row:
         return J({"status": "expired"})
+    if row["err"]:                                              # вход через Google не удался
+        await P().execute("DELETE FROM forum_login WHERE code=$1", code)
+        return J({"status": "error", "message": row["err"]})
+    if row["kind"] == "gl":                                     # привязка Google к аккаунту: токен не выдаём
+        if not row["done"]:
+            return J({"status": "wait"})
+        await P().execute("DELETE FROM forum_login WHERE code=$1", code)
+        return J({"status": "linked"})
     if not row["user_id"]:
         return J({"status": "wait"})
     tok = await _new_session(row["user_id"], request)
@@ -601,7 +593,7 @@ if router is not None:
             return
         await bm.register_user(m.from_user)
         ok = await P().fetchval(
-            "UPDATE forum_login SET user_id=$2 WHERE code=$1 AND user_id IS NULL AND created_at > now() - interval '15 minutes' RETURNING code", code, m.from_user.id)
+            "UPDATE forum_login SET user_id=$2 WHERE code=$1 AND kind IS NULL AND user_id IS NULL AND created_at > now() - interval '15 minutes' RETURNING code", code, m.from_user.id)
         if ok:
             await m.answer("✅ <b>Вход в BAZAR подтверждён.</b>\nВозвращайтесь в приложение — оно откроется само.")
         else:
@@ -622,8 +614,12 @@ async def a_me_update(request):
             await forum_names.put("user", uid, await forum_names.check(raw, "user", uid))
         elif not is_biz(uid):
             raise FErr(400, "bad_name", "Юзернейм обязателен — это ваш логин")
+        elif await P().fetchval("SELECT 1 FROM forum_accounts WHERE user_id=$1 AND pass_hash IS NOT NULL", uid):
+            raise FErr(400, "bad_name", "Юзернейм — ваш логин для входа по паролю. Сначала отключите вход по паролю")
         else:
             await forum_names.drop("user", uid)
+        if raw:
+            await P().execute("UPDATE forum_accounts SET login=$2 WHERE user_id=$1", uid, forum_names.clean(raw))      # логин входа = юзернейм
     if "bio" in d:
         await P().execute("UPDATE users SET bio=$2 WHERE user_id=$1", uid, str(d.get("bio") or "").strip()[:BIO_MAX])
     if "name" in d and not is_biz(uid):          # у бизнес-аккаунта имя берётся из Telegram, у обычного — своё
@@ -3070,7 +3066,6 @@ def install(app, bot_module):
     r.add_post(A + "/auth/logout", a_logout)
     r.add_post(A + "/auth/register", a_register)
     r.add_post(A + "/auth/login", a_login)
-    r.add_post(A + "/auth/password", a_password)
     r.add_get(A + "/privacy", a_privacy)
     r.add_post(A + "/privacy", a_privacy_set)
     r.add_get(A + "/sessions", a_sessions)
@@ -3149,6 +3144,8 @@ def install(app, bot_module):
     forum_wave.install(r, A)                   # свои треки в BAZAR WAVE, файлы в постах, медиа в комментариях, Premium
     import forum_secret
     forum_secret.install(r, A)                 # секретные чаты со сквозным шифрованием (E2E)
+    import forum_auth
+    forum_auth.install(r, A)                   # способы входа: пароль, почта с кодом, Google
     r.add_post(A + "/support/{act}", a_support_act)
     X = A + "/x"
     r.add_get(X + "/profile", a_x_profile)
@@ -3183,6 +3180,8 @@ async def start(bot_module):
     import forum_wave, forum_secret
     await bm.pool.execute(forum_wave.DDL)          # WAVE-треки, файлы постов, медиа комментариев, Premium
     await bm.pool.execute(forum_secret.DDL)        # секретные чаты (только шифртекст)
+    import forum_auth
+    await forum_auth.start(bm)                     # почта, Google, колонки forum_login
     import forum_fcm
     await forum_fcm.start(bm)                      # таблица push-токенов + чтение ключа FCM
     import forum_calls

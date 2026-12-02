@@ -1359,6 +1359,7 @@ nav.bar .badge{top:0;right:calc(50% - 20px)}
 .lg-kind{text-align:left;padding:16px 18px;border-radius:20px;border:1px solid var(--line2);background:var(--glass);cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .lg-kind:active{transform:scale(.98)}.lg-kind b{font-size:1rem}.lg-kind small{color:var(--dim);font-size:0.8125rem;line-height:1.35}
 .lg-note{color:var(--dim);font-size:0.8438rem;margin:0}
+.lg-link{background:none;border:0;color:var(--dim);font:inherit;font-size:0.8125rem;text-align:right;padding:0 6px;cursor:pointer}.lg-link:active{color:var(--txt)}
 
 /* =================== АНИМАЦИИ =================== */
 :root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
@@ -2997,47 +2998,105 @@ async function loginDone(r){S.token=r.token;ls.set('token',r.token);S.me=r.me;aw
 async function viewLogin(el){
   if(!BASE){el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p style="color:var(--dim);max-width:320px">Приложение собрано неправильно. Скачайте актуальную версию и установите её заново.</p></div>`;return}
   clearInterval(pollT);
-  let mode=ls.get('lgmode')==='reg'?'reg':'in',kind='';   // mode: in — вход, reg — регистрация; kind: simple | biz
+  const PV=S.prov||{};
+  let mode=ls.get('lgmode')==='reg'?'reg':'in',kind='',sub='',ctx={},tmr=null;   // mode: in — вход, reg — регистрация; kind: mail | simple | biz; sub: mailin | verify
+  const gIc='<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+  const stopT=()=>{clearInterval(tmr);tmr=null};
   const paint=()=>{
+    stopT();
     const tabs=`<div class="lg-tabs"><button class="tab ${mode==='in'?'on':''}" data-m="in">Вход</button><button class="tab ${mode==='reg'?'on':''}" data-m="reg">Регистрация</button></div>`;
     const tgBtn=t=>`<button class="btn ${mode==='in'?'ghost':''} lg-wide" id="lgTg">${t}</button>`;
+    const gBtn=t=>PV.google?`<button class="btn ghost lg-wide" id="lgG">${gIc}${t}</button>`:'';
+    const back=`<button class="btn ghost lg-wide" id="lgBack">Назад</button>`;
     const pwForm=reg=>`<form class="lg-form" id="lgForm" autocomplete="on">${reg?`<input class="inp" id="lgName" maxlength="40" placeholder="Имя (необязательно)" autocomplete="nickname">`:''}
-      <input class="inp" id="lgLogin" maxlength="32" placeholder="Логин" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${reg?'username':'username'}">
+      <input class="inp" id="lgLogin" maxlength="${reg?32:254}" placeholder="${reg?'Логин':'Логин или почта'}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">
       <input class="inp" id="lgPass" type="password" maxlength="128" placeholder="Пароль${reg?' (от 8 символов)':''}" autocomplete="${reg?'new-password':'current-password'}">
       ${reg?`<input class="inp" id="lgPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
       <div class="lg-err" id="lgErr"></div>
       <button class="btn lg-wide" id="lgGo" type="submit">${reg?'Создать аккаунт':'Войти'}</button></form>`;
+    const mailForm=()=>`<form class="lg-form" id="lgMail" autocomplete="on"><input class="inp" id="mEmail" type="email" maxlength="254" placeholder="Почта" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="email" value="${esc(ctx.email||'')}">
+      ${kind==='mail'?`<input class="inp" id="mName" maxlength="40" placeholder="Имя (необязательно)" autocomplete="nickname"><input class="inp" id="mPass" type="password" maxlength="128" placeholder="Пароль (от 8 символов)" autocomplete="new-password"><input class="inp" id="mPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
+      <div class="lg-err" id="lgErr"></div><button class="btn lg-wide" id="lgGo" type="submit">${kind==='mail'?'Получить код':ctx.purpose==='reset'?'Отправить код':'Получить код'}</button></form>`;
+    const verForm=()=>`<p class="lg-note">Код отправлен на <b>${esc(ctx.email)}</b>. Он действует 10 минут. Проверьте и «Спам».</p>
+      <form class="lg-form" id="lgVer" autocomplete="off"><input class="inp" id="vCode" inputmode="numeric" maxlength="6" placeholder="Код из письма (6 цифр)" autocomplete="one-time-code" style="text-align:center;letter-spacing:6px;font-size:1.25rem">
+      ${ctx.purpose==='reset'?`<input class="inp" id="vPass" type="password" maxlength="128" placeholder="Новый пароль (от 8 символов)" autocomplete="new-password"><input class="inp" id="vPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
+      <div class="lg-err" id="lgErr"></div><button class="btn lg-wide" id="lgGo" type="submit">${ctx.purpose==='register'?'Подтвердить и создать аккаунт':ctx.purpose==='reset'?'Сменить пароль и войти':'Войти'}</button></form>
+      <button class="btn ghost lg-wide" id="lgRe" disabled>Отправить код ещё раз</button>${back}`;
     let body='';
-    if(mode==='in'){
-      body=`${pwForm(false)}<div class="lg-or"><span>или</span></div>${tgBtn('Бизнес-аккаунт · через Telegram')}<div id="lgBox"></div>`;
+    if(sub==='verify')body=verForm();
+    else if(sub==='mailin')body=`<p class="lg-note">${ctx.purpose==='reset'?'Укажите почту аккаунта — пришлём код для смены пароля.':'Укажите почту, привязанную к аккаунту — пришлём код для входа.'}</p>${mailForm()}${back}`;
+    else if(mode==='in'){
+      body=`${pwForm(false)}${PV.email?`<button class="lg-link" id="lgForgot" type="button">Забыли пароль?</button>`:''}<div class="lg-or"><span>или</span></div>${gBtn('Войти через Google')}${PV.email?`<button class="btn ghost lg-wide" id="lgCode">Войти по коду из письма</button>`:''}${tgBtn('Бизнес-аккаунт · через Telegram')}<div id="lgBox"></div>`;
     }else if(!kind){
-      body=`<div class="lg-kind" data-k="simple"><b>Обычный аккаунт</b><small>Логин и пароль, без Telegram. Посты, чаты, группы, звонки.</small></div>
-      <div class="lg-kind" data-k="biz"><b>Бизнес-аккаунт</b><small>Через Telegram. Всё то же + рейтинг, отзывы, сделки, проекты и уведомления от бота.</small></div>`;
-    }else if(kind==='simple'){
-      body=`${pwForm(true)}<button class="btn ghost lg-wide" id="lgBack">Назад</button>`;
-    }else{
-      body=`<p class="lg-note">Бизнес-аккаунт привязан к вашему Telegram: подтвердите вход в боте — аккаунт создастся автоматически.</p>${tgBtn('Зарегистрироваться через Telegram')}<div id="lgBox"></div><button class="btn ghost lg-wide" id="lgBack">Назад</button>`;
-    }
-    el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p class="lg-sub">Форум и соцсеть сообщества.${mode==='reg'&&!kind?' Выберите тип аккаунта.':''}</p>${tabs}<div class="lg-body">${body}</div></div>`;
-    $$('.lg-tabs [data-m]',el).forEach(b=>b.onclick=()=>{mode=b.dataset.m;kind='';ls.set('lgmode',mode);clearInterval(pollT);paint()});
-    $$('.lg-kind',el).forEach(b=>b.onclick=()=>{kind=b.dataset.k;paint()});
-    const bk=$('#lgBack',el);if(bk)bk.onclick=()=>{kind='';clearInterval(pollT);paint()};
+      body=`${PV.email?`<div class="lg-kind" data-k="mail"><b>Почта</b><small>Регистрация по адресу почты с кодом подтверждения.</small></div>`:''}
+      ${PV.google?`<div class="lg-kind" data-k="google"><b>Google</b><small>Один тап — аккаунт создастся из вашего Google.</small></div>`:''}
+      <div class="lg-kind" data-k="simple"><b>Логин и пароль</b><small>Без почты и Telegram. Посты, чаты, группы, звонки.</small></div>
+      <div class="lg-kind" data-k="biz"><b>Бизнес-аккаунт</b><small>Через Telegram. Всё то же + рейтинг, отзывы, сделки, проекты и уведомления от бота. Потом можно добавить логин, пароль, почту и Google.</small></div><div id="lgBox"></div>`;
+    }else if(kind==='simple')body=`${pwForm(true)}${back}`;
+    else if(kind==='mail')body=`${mailForm()}${back}`;
+    else body=`<p class="lg-note">Бизнес-аккаунт привязан к вашему Telegram: подтвердите вход в боте — аккаунт создастся автоматически.</p>${tgBtn('Зарегистрироваться через Telegram')}<div id="lgBox"></div>${back}`;
+    const subtxt=sub==='verify'?'Подтверждение почты.':sub==='mailin'?(ctx.purpose==='reset'?'Восстановление пароля.':'Вход по коду.'):'Форум и соцсеть сообщества.'+(mode==='reg'&&!kind?' Выберите способ регистрации.':'');
+    el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p class="lg-sub">${subtxt}</p>${sub?'':tabs}<div class="lg-body">${body}</div></div>`;
+    $$('.lg-tabs [data-m]',el).forEach(b=>b.onclick=()=>{mode=b.dataset.m;kind='';sub='';ls.set('lgmode',mode);clearInterval(pollT);paint()});
+    $$('.lg-kind',el).forEach(b=>b.onclick=()=>{if(b.dataset.k==='google')return startG($('#lgBox',el),b);kind=b.dataset.k;paint()});
+    const bk=$('#lgBack',el);if(bk)bk.onclick=()=>{if(sub==='verify'&&ctx.purpose==='register'){sub='';kind='mail'}else if(sub==='verify'){sub='mailin'}else if(sub){sub='';ctx={}}else kind='';clearInterval(pollT);paint()};
     const tg=$('#lgTg',el);if(tg)tg.onclick=()=>startTg(tg);
+    const gb=$('#lgG',el);if(gb)gb.onclick=()=>startG($('#lgBox',el),gb);
+    const fg=$('#lgForgot',el);if(fg)fg.onclick=()=>{sub='mailin';ctx={purpose:'reset'};paint()};
+    const lc=$('#lgCode',el);if(lc)lc.onclick=()=>{sub='mailin';ctx={purpose:'login'};paint()};
     const fm=$('#lgForm',el);if(fm)fm.onsubmit=e=>{e.preventDefault();submitPw(mode==='reg')};
+    const ml=$('#lgMail',el);if(ml)ml.onsubmit=e=>{e.preventDefault();submitMail()};
+    const vr=$('#lgVer',el);if(vr){vr.onsubmit=e=>{e.preventDefault();submitCode()};$('#vCode',el).focus();cooldown(ctx.gap||60)}
+    const rs=$('#lgRe',el);if(rs)rs.onclick=()=>sendCode(true);
   };
+  const cooldown=n=>{const b=$('#lgRe',el);if(!b)return;let t=n;const tick=()=>{if(!b.isConnected){stopT();return}if(t<=0){b.disabled=false;b.textContent='Отправить код ещё раз';stopT();return}b.disabled=true;b.textContent='Отправить ещё раз через '+t+' с';t--};stopT();tick();tmr=setInterval(tick,1000)};
+  const bad=t=>{const e=$('#lgErr',el);if(e)e.textContent=t||''};
   const submitPw=async reg=>{
-    const err=$('#lgErr',el),go=$('#lgGo',el),login=$('#lgLogin',el).value.trim(),pw=$('#lgPass',el).value;
-    const bad=t=>{err.textContent=t};bad('');
+    const go=$('#lgGo',el),login=$('#lgLogin',el).value.trim(),pw=$('#lgPass',el).value;
+    bad('');
     if(!login||!pw)return bad('Введите логин и пароль');
     if(reg){if(pw!==$('#lgPass2',el).value)return bad('Пароли не совпадают')}
     go.disabled=true;
     try{const r=await post_(reg?'/auth/register':'/auth/login',reg?{login,password:pw,name:$('#lgName',el).value.trim()}:{login,password:pw});await loginDone(r)}
     catch(e){bad(e.message||'Не удалось войти');go.disabled=false}
   };
+  /* почта: отправка кода (регистрация / вход по коду / восстановление) */
+  const sendCode=async resend=>{
+    const go=$('#lgGo',el),rs=$('#lgRe',el);bad('');
+    let url,body;
+    if(ctx.purpose==='register'){url='/auth/email/register';body={email:ctx.email,password:ctx.password,name:ctx.name}}
+    else{url='/auth/email/code';body={email:ctx.email,purpose:ctx.purpose}}
+    if(go)go.disabled=true;if(rs)rs.disabled=true;
+    try{const r=await post_(url,body);ctx.gap=r.gap||60;ctx.email=r.email||ctx.email;if(resend){toast('Код отправлен');cooldown(ctx.gap);if(go)go.disabled=false}else{sub='verify';paint()}}
+    catch(e){bad(e.message);if(go)go.disabled=false;if(resend&&rs)rs.disabled=false}
+  };
+  const submitMail=async()=>{
+    const email=$('#mEmail',el).value.trim();bad('');
+    if(!/^\S+@\S+\.\S+$/.test(email))return bad('Введите корректный адрес почты');
+    if(kind==='mail'){const pw=$('#mPass',el).value;if(pw.length<8)return bad('Пароль — минимум 8 символов');if(pw!==$('#mPass2',el).value)return bad('Пароли не совпадают');ctx={purpose:'register',email,password:pw,name:$('#mName',el).value.trim()}}
+    else ctx={purpose:ctx.purpose||'login',email};
+    await sendCode(false)};
+  const submitCode=async()=>{
+    const go=$('#lgGo',el),code=$('#vCode',el).value.replace(/\D/g,'');bad('');
+    if(code.length!==6)return bad('Введите 6 цифр из письма');
+    let url,body={email:ctx.email,code};
+    if(ctx.purpose==='reset'){const p=$('#vPass',el).value;if(p.length<8)return bad('Пароль — минимум 8 символов');if(p!==$('#vPass2',el).value)return bad('Пароли не совпадают');url='/auth/email/reset';body.password=p}
+    else{url='/auth/email/verify';body.purpose=ctx.purpose}
+    go.disabled=true;
+    try{const r=await post_(url,body);ctx={};sub='';await loginDone(r)}catch(e){bad(e.message);go.disabled=false}
+  };
   const startTg=async b=>{b.disabled=true;try{const d=await post_('/auth/start');
     $('#lgBox',el).innerHTML=`<p style="color:var(--dim);margin:14px 0 8px">Нажмите «Открыть Telegram» и подтвердите вход в боте. Если бот не открылся — отправьте ему вручную:</p><div class="code" id="cmd">/start forum_${d.code}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap"><a class="btn" href="${d.tg}" id="oTg">Открыть Telegram</a><a class="btn ghost" href="${d.link}" target="_blank" rel="noopener">Через браузер</a></div><div class="spin"></div><small style="color:var(--dim)">Жду подтверждения…</small>`;
     $('#cmd',el).onclick=()=>{try{navigator.clipboard.writeText('/start forum_'+d.code);toast('Скопировано')}catch(e){}};
     clearInterval(pollT);let n=0;pollT=setInterval(async()=>{if(++n>300){clearInterval(pollT);return}try{const r=await api('/auth/poll?code='+d.code);if(r.status==='ok'){clearInterval(pollT);try{await loginDone(r)}catch(e){const sm=document.querySelector('#lgBox small');if(sm)sm.textContent='Вход выполнен, но форум не загрузился: '+(e&&e.message||e)+' [сервер: '+BASE+']'}}else if(r.status==='expired'){clearInterval(pollT);$('#lgBox',el).innerHTML='<p style="color:var(--bad)">Код устарел. Нажмите кнопку ещё раз.</p>';b.disabled=false}}catch(e){const sm=document.querySelector('#lgBox small');if(sm)sm.textContent='Ошибка связи с сервером: '+(e&&e.message||e)+' [сервер: '+BASE+']'}},2000)
+  }catch(e){toast(e.message,1);b.disabled=false}};
+  /* Google: открываем страницу входа в браузере, здесь ждём результат (работает и в приложении) */
+  const startG=async(box,b)=>{b.disabled=true;try{const d=await post_('/auth/google/start',{mode:'login'});
+    box.innerHTML=`<p style="color:var(--dim);margin:14px 0 8px">Откройте страницу Google, выберите аккаунт и вернитесь сюда — вход завершится сам.</p><a class="btn lg-wide" href="${esc(d.url)}" target="_blank" rel="noopener">Открыть Google</a><div class="spin"></div><small style="color:var(--dim)">Жду подтверждения…</small>`;
+    try{window.open(d.url,'_blank')}catch(e){}
+    clearInterval(pollT);let n=0;pollT=setInterval(async()=>{if(++n>450){clearInterval(pollT);return}try{const r=await api('/auth/poll?code='+encodeURIComponent(d.code));
+      if(r.status==='ok'){clearInterval(pollT);try{await loginDone(r)}catch(e){toast(e.message,1)}}
+      else if(r.status==='expired'||r.status==='error'){clearInterval(pollT);box.innerHTML=`<p style="color:var(--bad)">${esc(r.message||'Время вышло. Нажмите кнопку ещё раз.')}</p>`;b.disabled=false}}catch(e){}},2000)
   }catch(e){toast(e.message,1);b.disabled=false}};
   paint()}
 
@@ -7085,27 +7144,56 @@ function viewSettings(el){
   el.innerHTML=`${head('Настройки')}<div style="padding:0 16px">
   <label class="lbl">Тема</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
   <label class="lbl">Акцентный цвет</label><div class="pal">${PAL.map(c=>`<i style="background:${c}" class="${c.toLowerCase()===ac.toLowerCase()?'on':''}" data-ac="${c}"></i>`).join('')}</div>
-  <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px"><button class="btn ghost" data-href="#/edit-profile">${sm('pencil',19)}Редактировать профиль</button><button class="btn ghost" id="csAll">${CS.icon}Оформление чатов</button><button class="btn ghost" data-href="#/stickers">${sm('smile',19)}Стикеры и эмодзи</button><button class="btn ghost" data-href="#/gfind">${sm('users',19)}Группы и каналы</button><button class="btn ghost" data-href="#/premium">${sm('star',19)}BAZAR Premium</button><button class="btn ghost" data-href="#/privacy">${sm('ban',19)}Конфиденциальность</button><button class="btn ghost" data-href="#/blocks">${sm('ban',19)}Чёрный список</button><button class="btn ghost" data-href="#/c/-777">${sm('chat',19)}Поддержка</button>${S.me.biz===false?`<button class="btn ghost" id="chPw">${sm('pencil',19)}Сменить пароль</button>`:''}<button class="btn bad" id="out">Выйти из аккаунта</button></div>
+  <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px"><button class="btn ghost" data-href="#/edit-profile">${sm('pencil',19)}Редактировать профиль</button><button class="btn ghost" id="csAll">${CS.icon}Оформление чатов</button><button class="btn ghost" data-href="#/stickers">${sm('smile',19)}Стикеры и эмодзи</button><button class="btn ghost" data-href="#/gfind">${sm('users',19)}Группы и каналы</button><button class="btn ghost" data-href="#/premium">${sm('star',19)}BAZAR Premium</button><button class="btn ghost" data-href="#/privacy">${sm('ban',19)}Конфиденциальность</button><button class="btn ghost" data-href="#/blocks">${sm('ban',19)}Чёрный список</button><button class="btn ghost" data-href="#/c/-777">${sm('chat',19)}Поддержка</button><button class="btn ghost" data-href="#/security">${sm('ban',19)}Вход и безопасность</button><button class="btn bad" id="out">Выйти из аккаунта</button></div>
   <p style="color:var(--dim);font-size:0.75rem;margin-top:22px">${S.me.biz===false?'BAZAR · обычный аккаунт (логин и пароль).':'BAZAR · бизнес-аккаунт: аккаунты, профили и личные сообщения общие с ботом KMBP EXCHANGE.'}</p></div>`;
   $$('[data-th]',el).forEach(b=>b.onclick=()=>{ls.set('theme',b.dataset.th);applyTheme();viewSettings(el)});
   $$('[data-ac]',el).forEach(b=>b.onclick=()=>{ls.set('acc',b.dataset.ac);applyTheme();viewSettings(el)});
   $('#csAll',el).onclick=()=>CS.open({});
-  const cp=$('#chPw',el);if(cp)cp.onclick=()=>pwSheet();
   $('#out',el).onclick=async()=>{if(await confirmBox('Выйти из аккаунта?'))logout()}}
-function pwSheet(){const bg=document.createElement('div');bg.className='sheet-bg';
-  bg.innerHTML=`<div class="sheet" style="padding:18px 16px;gap:10px;display:flex;flex-direction:column"><div class="sh-m">Смена пароля</div>
-  <input class="inp" id="pwO" type="password" maxlength="128" placeholder="Текущий пароль" autocomplete="current-password">
-  <input class="inp" id="pwN" type="password" maxlength="128" placeholder="Новый пароль (от 8 символов)" autocomplete="new-password">
-  <input class="inp" id="pwN2" type="password" maxlength="128" placeholder="Повторите новый пароль" autocomplete="new-password">
-  <div class="lg-err" id="pwE"></div><button class="btn" id="pwS">Сохранить</button><button class="btn ghost" id="pwC">Отмена</button></div>`;
-  const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};$('#pwC',bg).onclick=close;
-  $('#pwS',bg).onclick=async()=>{const b=$('#pwS',bg),er=$('#pwE',bg),n=$('#pwN',bg).value;er.textContent='';
-    if(n!==$('#pwN2',bg).value){er.textContent='Пароли не совпадают';return}
-    b.disabled=true;try{await post_('/auth/password',{old:$('#pwO',bg).value,new:n});toast('Пароль изменён');close()}catch(e){er.textContent=e.message;b.disabled=false}};
-  document.body.appendChild(bg)}
+/* ---------- вход и безопасность ---------- */
+function formSheet(title,note,fields,okText,submit){return new Promise(res=>{const bg=document.createElement('div');bg.className='sheet-bg';
+  bg.innerHTML=`<div class="sheet" style="padding:18px 16px;gap:10px;display:flex;flex-direction:column"><div class="sh-m">${esc(title)}</div>${note?`<p class="lg-note" style="padding:0 4px">${note}</p>`:''}
+  ${fields.map(f=>`<input class="inp" data-f="${f.k}" type="${f.type||'text'}" maxlength="${f.max||128}" placeholder="${esc(f.ph)}" autocomplete="${f.ac||'off'}" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.v||'')}"${f.mode?` inputmode="${f.mode}"`:''}>`).join('')}
+  <div class="lg-err" id="fsE"></div><button class="btn" id="fsS">${esc(okText)}</button><button class="btn ghost" id="fsC">Отмена</button></div>`;
+  const close=v=>{bg.remove();res(v)};bg.onclick=e=>{if(e.target===bg)close(null)};$('#fsC',bg).onclick=()=>close(null);
+  $('#fsS',bg).onclick=async()=>{const b=$('#fsS',bg),er=$('#fsE',bg);er.textContent='';const v={};$$('[data-f]',bg).forEach(i=>v[i.dataset.f]=i.value);
+    b.disabled=true;try{const r=await submit(v);close(r===undefined?true:r)}catch(e){er.textContent=e.message||'Ошибка';b.disabled=false}};
+  document.body.appendChild(bg);const f1=$('[data-f]',bg);if(f1)f1.focus()})}
+async function viewSecurity(el){
+  const a=await api('/account'),PV=a.providers||{};
+  const row=(t,sub,btns)=>`<div class="grow glass" style="cursor:default;flex-wrap:wrap;padding:12px 16px"><span class="t" style="min-width:0"><b>${t}</b><small style="word-break:break-all">${sub}</small></span><span style="display:flex;gap:8px;flex-wrap:wrap">${btns||''}</span></div>`;
+  const b=(id,t,cls)=>`<button class="btn ${cls||'ghost'} sm" id="${id}">${t}</button>`;
+  const sec=t=>`<label class="lbl" style="margin:18px 16px 4px">${t}</label>`;
+  el.innerHTML=`${head('Вход и безопасность')}
+  <p style="color:var(--dim);font-size:0.8125rem;margin:0 16px 4px">Способы, которыми вы входите в аккаунт. Можно привязать несколько — последний убрать нельзя.</p>
+  ${sec('Способы входа')}
+  ${a.telegram?row('Telegram','Основной вход бизнес-аккаунта. Отвязать нельзя.',''):''}
+  ${row('Логин и пароль',a.has_password?'Логин: <b>'+esc(a.login||'')+'</b>':(a.biz?'Не задан. Добавьте — и сможете входить без Telegram.':'Не задан'),a.has_password?b('pwCh','Сменить пароль')+b('pwOff','Отключить'):b('pwAdd',a.biz?'Добавить':'Задать пароль','')) }
+  ${row('Почта',a.email?esc(a.email_masked||a.email)+' · подтверждена · вход по коду, восстановление пароля':(PV.email?'Не привязана. Привяжите — сможете входить по коду из письма и восстановить пароль.':'Отправка писем не настроена на сервере.'),a.email?b('emCh','Изменить')+b('emOff','Отвязать'):(PV.email?b('emAdd','Привязать',''):''))}
+  ${row('Google',a.has_google?esc(a.google||'Подключён'):(PV.google?'Не привязан. Привяжите — сможете входить одним тапом.':'Вход через Google не настроен на сервере.'),a.has_google?b('gOff','Отвязать'):(PV.google?b('gAdd','Привязать',''):''))}
+  <div id="gBox" style="padding:0 16px"></div>`;
+  const reload=()=>viewSecurity(el);
+  const on=(id,fn)=>{const x=$('#'+id,el);if(x)x.onclick=fn};
+  const pwSet=()=>formSheet(a.has_password?'Смена пароля':'Вход по паролю',a.has_password?'':(a.biz?'Логин — ваш юзернейм (ссылка exg/имя). Им и паролем вы будете входить без Telegram. Придёт уведомление в Telegram.':''),
+    [...(a.has_password?[{k:'old',type:'password',ph:'Текущий пароль',ac:'current-password'}]:[]),...(!a.has_password&&a.biz?[{k:'login',ph:'Логин (латиница, цифры, _)',v:a.login||'',max:32,ac:'username'}]:[]),{k:'n',type:'password',ph:'Новый пароль (от 8 символов)',ac:'new-password'},{k:'n2',type:'password',ph:'Повторите пароль',ac:'new-password'}],'Сохранить',
+    async v=>{if(v.n!==v.n2)throw new Error('Пароли не совпадают');await post_('/auth/password',{old:v.old,new:v.n,login:v.login});toast('Сохранено')}).then(ok=>ok&&reload());
+  on('pwCh',pwSet);on('pwAdd',pwSet);
+  on('pwOff',()=>formSheet('Отключить вход по паролю','После этого входить можно будет только другими способами. Другие устройства выйдут.',[{k:'p',type:'password',ph:'Пароль',ac:'current-password'}],'Отключить',v=>post_('/auth/password/remove',{password:v.p})).then(ok=>ok&&reload()));
+  const emSet=()=>formSheet('Привязка почты','Отправим на адрес код подтверждения.',[{k:'e',type:'email',ph:'Почта',max:254,ac:'email'}],'Получить код',async v=>{const r=await post_('/account/email/start',{email:v.e});return r.email}).then(async email=>{
+    if(!email||email===true)return;
+    const ok=await formSheet('Код из письма','Код отправлен на <b>'+esc(email)+'</b>. Действует 10 минут.',[{k:'c',ph:'6 цифр',max:6,mode:'numeric',ac:'one-time-code'}],'Подтвердить',v=>post_('/account/email/confirm',{email,code:v.c}));
+    if(ok){toast('Почта привязана');reload()}});
+  on('emAdd',emSet);on('emCh',emSet);
+  on('emOff',async()=>{if(!await confirmBox('Отвязать почту?'))return;try{await post_('/account/email/remove');toast('Готово');reload()}catch(e){toast(e.message,1)}});
+  on('gOff',async()=>{if(!await confirmBox('Отвязать Google?'))return;try{await post_('/account/google/unlink');toast('Готово');reload()}catch(e){toast(e.message,1)}});
+  on('gAdd',async()=>{const bt=$('#gAdd',el);bt.disabled=true;try{const d=await post_('/auth/google/start',{mode:'link'});
+    $('#gBox',el).innerHTML=`<a class="btn lg-wide" href="${esc(d.url)}" target="_blank" rel="noopener" style="margin-top:10px">Открыть Google</a><div class="spin"></div>`;try{window.open(d.url,'_blank')}catch(e){}
+    clearInterval(pollT);let n=0;pollT=setInterval(async()=>{if(!el.isConnected||++n>450){clearInterval(pollT);return}try{const r=await api('/auth/poll?code='+encodeURIComponent(d.code));
+      if(r.status==='linked'){clearInterval(pollT);toast('Google привязан');reload()}else if(r.status==='expired'||r.status==='error'){clearInterval(pollT);$('#gBox',el).innerHTML='';toast(r.message||'Время вышло',1);bt.disabled=false}}catch(e){}},2000)
+  }catch(e){toast(e.message,1);bt.disabled=false}})}
 
 /* ---------- каркас и роутер ---------- */
-async function boot(){const b=await api('/boot',{onfresh:b=>{S.boards=b.boards;S.bot=b.bot}});S.boards=b.boards;S.bot=b.bot;if(S.token){const m=await api('/me',{onfresh:m=>{S.me=m.me;try{chrome()}catch(e){}}});S.me=m.me;ping();EXGPush.init()}applyTheme()}
+async function boot(){const b=await api('/boot',{onfresh:b=>{S.boards=b.boards;S.bot=b.bot;S.prov=b.providers||{}}});S.boards=b.boards;S.bot=b.bot;S.prov=b.providers||{};if(S.token){const m=await api('/me',{onfresh:m=>{S.me=m.me;try{chrome()}catch(e){}}});S.me=m.me;ping();EXGPush.init()}applyTheme()}
 function paintAv(sel){const n=$(sel);if(n&&S.me)n.outerHTML=av(S.me,'').replace('class="av ','id="'+sel.slice(1)+'" class="av ')}
 /* ---------- уведомления на устройстве: баннер, звук, вибрация, системные ---------- */
 let AC=null;document.addEventListener('pointerdown',()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
@@ -7572,6 +7660,7 @@ async function render(){
     else if(r==='settings')fn=()=>viewSettings(t);
     else if(r==='blocks')fn=()=>viewBlocks(t);
     else if(r==='privacy')fn=()=>viewPrivacy(t);
+    else if(r==='security')fn=()=>viewSecurity(t);
     else fn=()=>viewFeed(t);
     await fn();
     if(my!==rid)return;
