@@ -205,16 +205,96 @@ _PURPOSE_TXT = {
 }
 
 
-def _mail_body(code, purpose):
-    what = _PURPOSE_TXT.get(purpose, "")
-    text = (f"Код подтверждения BAZAR: {code}\n\n{what}\nКод действует {CODE_TTL // 60} минут. "
-            f"Никому его не сообщайте. Если это были не вы — просто проигнорируйте письмо.")
-    html = (f'<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#111">'
-            f'<div style="font-size:22px;font-weight:700;letter-spacing:2px">BAZAR</div>'
-            f'<p style="color:#444">{_html.escape(what)}</p>'
-            f'<div style="font-size:34px;font-weight:700;letter-spacing:8px;background:#f2f2f4;border-radius:14px;padding:18px 0;text-align:center">{code}</div>'
-            f'<p style="color:#666;font-size:13px">Код действует {CODE_TTL // 60} минут. Никому его не сообщайте. '
-            f'Если это были не вы — просто проигнорируйте письмо.</p></div>')
+def _minutes(n):
+    return f"{n} " + ("минуту" if n % 10 == 1 and n % 100 != 11 else
+                      "минуты" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "минут")
+
+
+def _mail_body(code, purpose, base=None):
+    """Письмо с кодом: тёмный дизайн BAZAR (таблицы + inline-стили — так его одинаково рисуют Gmail, Apple Mail, Outlook,
+    Яндекс и Mail.ru), внизу — ссылки на все документы. Возвращает (text, html)."""
+    import forum_legal as L
+    if base is None:
+        try:
+            base = F()._base()
+        except Exception:
+            base = ""
+    what = _PURPOSE_TXT.get(purpose, "Подтверждение действия в BAZAR.")
+    ttl = _minutes(CODE_TTL // 60)
+    docs = L.doc_list()
+    e = _html.escape
+    img = lambda n: f"{L.doc_url(base)}/img/{n}"
+    ff = "'Montserrat','Segoe UI',-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif"
+    mail = L.contact_email()
+    op = e(L.operator())
+
+    # ---- обычный текст (для клиентов без HTML и для превью) ----
+    text = (f"Код подтверждения BAZAR: {code}\n\n{what}\nКод действует {ttl}. "
+            f"Никому его не сообщайте. Если это были не вы — просто проигнорируйте письмо.\n\n"
+            f"С заботой о безопасности,\nBAZAR\n\n--\n"
+            + "\n".join(f"{t}: {L.doc_url(base, s)}" for s, t, _ in docs)
+            + f"\n\nЭто автоматическое письмо, отвечать на него не нужно. {L.operator()}"
+            + (f"\nВопросы: {mail}" if mail else ""))
+
+    # ---- HTML ----
+    digits = "".join(f'<span style="display:inline-block">{e(c)}</span>' for c in code)   # код копируется без пробелов
+    links = " &nbsp;·&nbsp; ".join(
+        f'<a href="{L.doc_url(base, s)}" style="color:#8c8c8c;text-decoration:underline;white-space:nowrap">{e(t)}</a>' for s, t, _ in docs)
+    html = f"""<!doctype html>
+<html lang="ru" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark"><title>Код подтверждения BAZAR</title>
+<style>body,table,td,a{{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}}img{{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic}}
+@media only screen and (max-width:480px){{.code{{font-size:36px !important;letter-spacing:8px !important;padding-left:8px !important}}.ttl{{font-size:27px !important}}.px{{padding-left:20px !important;padding-right:20px !important}}.wm{{font-size:21px !important;letter-spacing:9px !important}}}}</style>
+</head>
+<body style="margin:0;padding:0;background:#000000;color:#ffffff" bgcolor="#000000">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#000000">Ваш код: {e(code)}. Действует {ttl}. {e(what)}&#8199;&zwnj;&#8199;&zwnj;&#8199;&zwnj;&#8199;&zwnj;&#8199;&zwnj;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background:#000000"><tr><td align="center" style="padding:44px 12px 36px">
+<table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:520px">
+
+<tr><td align="center" class="px" style="padding:0 28px 54px">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+    <td valign="middle"><img src="{img('mark.png')}" width="84" height="68" alt="BAZAR" style="display:block;width:84px;height:68px"></td>
+    <td valign="middle" style="padding:0 22px"><div style="width:1px;height:62px;background:#3a3a3a;line-height:62px;font-size:1px">&nbsp;</div></td>
+    <td valign="middle" class="wm" style="font-family:{ff};font-size:26px;font-weight:300;letter-spacing:13px;color:#ffffff;padding-left:2px">BAZAR</td>
+  </tr></table>
+</td></tr>
+
+<tr><td align="center" class="px ttl" style="padding:0 28px 12px;font-family:{ff};font-size:34px;line-height:1.2;font-weight:600;color:#ffffff">Код подтверждения</td></tr>
+<tr><td align="center" class="px" style="padding:0 28px 38px;font-family:{ff};font-size:17px;line-height:1.5;color:#6e6e6e">{e(what)}</td></tr>
+
+<tr><td class="px" style="padding:0 20px 38px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050505" style="width:100%;background:#050505;border:1px solid #2b2b2b;border-radius:22px"><tr>
+    <td align="center" class="code" style="padding:30px 0 30px 16px;font-family:{ff};font-size:46px;line-height:1;font-weight:600;letter-spacing:16px;color:#ffffff">{digits}</td>
+  </tr></table>
+</td></tr>
+
+<tr><td align="center" class="px" style="padding:0 28px 28px">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+    <td valign="middle" style="padding-right:14px"><img src="{img('clock.png')}" width="30" height="30" alt="" style="display:block;width:30px;height:30px"></td>
+    <td valign="middle" style="font-family:{ff};font-size:17px;color:#8a8a8a">Код действует <span style="color:#ffffff">{ttl}</span>.</td>
+  </tr></table>
+</td></tr>
+
+<tr><td align="center" class="px" style="padding:0 28px 44px;font-family:{ff};font-size:16px;line-height:1.65;color:#7a7a7a">Никому его не сообщайте. Если это были не вы&nbsp;&#8211; просто проигнорируйте письмо.</td></tr>
+
+<tr><td class="px" style="padding:0 28px 22px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td width="46%" style="border-top:1px solid #262626;font-size:1px;line-height:1px">&nbsp;</td>
+    <td width="8%" align="center" style="padding:0 14px"><img src="{img('shield.png')}" width="28" height="28" alt="" style="display:block;width:28px;height:28px"></td>
+    <td width="46%" style="border-top:1px solid #262626;font-size:1px;line-height:1px">&nbsp;</td>
+  </tr></table>
+</td></tr>
+
+<tr><td align="center" class="px" style="padding:0 28px 44px;font-family:{ff};font-size:15px;line-height:1.8;color:#6e6e6e">С заботой о безопасности,<br><span style="font-size:14px;letter-spacing:6px;color:#c8c8c8;font-weight:500">BAZAR</span></td></tr>
+
+<tr><td align="center" class="px" style="padding:26px 28px 0;border-top:1px solid #161616;font-family:{ff};font-size:12px;line-height:1.9;color:#595959">
+  {links}<br>
+  <span style="display:inline-block;padding-top:10px">Это автоматическое письмо, отвечать на него не нужно. Вы получили его, потому что этот адрес указали в BAZAR.</span><br>
+  {op}{(' &nbsp;·&nbsp; <a href="mailto:' + e(mail) + '" style="color:#8c8c8c;text-decoration:underline">' + e(mail) + '</a>') if mail else ''}
+</td></tr>
+
+</table></td></tr></table></body></html>"""
     return text, html
 
 

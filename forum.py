@@ -3146,6 +3146,8 @@ def install(app, bot_module):
     forum_secret.install(r, A)                 # секретные чаты со сквозным шифрованием (E2E)
     import forum_auth
     forum_auth.install(r, A)                   # способы входа: пароль, почта с кодом, Google
+    import forum_legal
+    forum_legal.install(r, A)                  # публичные страницы документов: политика, соглашение, правила, cookie…
     r.add_post(A + "/support/{act}", a_support_act)
     X = A + "/x"
     r.add_get(X + "/profile", a_x_profile)

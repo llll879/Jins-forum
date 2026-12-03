@@ -440,6 +440,9 @@ nav.bar .badge{top:0;right:calc(50% - 20px)}
 .lg-kind{text-align:left;padding:16px 18px;border-radius:20px;border:1px solid var(--line2);background:var(--glass);cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .lg-kind:active{transform:scale(.98)}.lg-kind b{font-size:1rem}.lg-kind small{color:var(--dim);font-size:0.8125rem;line-height:1.35}
 .lg-note{color:var(--dim);font-size:0.8438rem;margin:0}
+.lg-legal{color:var(--dim);font-size:0.7344rem;line-height:1.5;max-width:340px;margin:2px 0 0}.lg-legal a{color:var(--txt);opacity:.85;text-decoration:underline;text-underline-offset:2px}
+.lg-agree{display:flex;gap:10px;align-items:flex-start;text-align:left;color:var(--dim);font-size:0.75rem;line-height:1.45;padding:2px 4px;cursor:pointer}.lg-agree input{margin-top:2px;width:17px;height:17px;flex:none;accent-color:var(--acc)}.lg-agree a{color:var(--txt);text-decoration:underline;text-underline-offset:2px}
+.lg-agree.shake{animation:lgShake .35s}@keyframes lgShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .lg-link{background:none;border:0;color:var(--dim);font:inherit;font-size:0.8125rem;text-align:right;padding:0 6px;cursor:pointer}.lg-link:active{color:var(--txt)}
 
 /* =================== АНИМАЦИИ =================== */
@@ -1599,6 +1602,10 @@ const emptyBox=(ic,t)=>`<div class="empty"><div class="big">${IC[ic]}</div>${t}<
 const PAL=['#ffffff','#4cd6a0','#4aa8ff','#ff6fae','#ffb454','#ff6b7a','#b0b0c0'];
 function applyTheme(){const t=ls.get('theme')||'dark';if(ls.get('accv')!=='2'){ls.set('acc','#ffffff');ls.set('accv','2')}document.documentElement.dataset.theme=t;let a=ls.get('acc')||(S.me&&/^#[0-9a-f]{6}$/i.test(S.me.accent||'')?S.me.accent:'#ffffff');if(a.toLowerCase()==='#ffffff')a='#ffffff';document.documentElement.style.setProperty('--acc',a);const m=a.match(/\w\w/g).map(x=>parseInt(x,16));document.documentElement.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const lu=(.299*m[0]+.587*m[1]+.114*m[2]);document.documentElement.style.setProperty('--on-acc',lu>150?'#000':'#fff');const mt=$('meta[name=theme-color]');if(mt)mt.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#000'}
 
+/* ---------- юридические документы (страницы отдаёт сервер: /forum/legal/…) ---------- */
+const LEGAL=[['terms','Пользовательское соглашение','Правила использования BAZAR'],['privacy','Политика конфиденциальности','Какие данные мы собираем и зачем'],['consent','Согласие на обработку персональных данных','Что вы разрешаете при регистрации'],['rules','Правила сообщества','Что можно и нельзя'],['cookies','Cookie и локальное хранилище','Что хранится на устройстве'],['premium','Условия BAZAR Premium','Возможности, оплата, возврат'],['copyright','Авторские права и жалобы','Как сообщить о нарушении']];
+const legalUrl=k=>`${BASE}/forum/legal${k?'/'+k:''}`;
+const legalA=(k,t)=>`<a href="${legalUrl(k)}" target="_blank" rel="noopener">${t}</a>`;
 /* ---------- авторизация ---------- */
 function logout(silent){DB.clear();MC.then(c=>c&&caches.delete('exg-media-v1')).catch(()=>{});if(!silent)api('/auth/logout',{method:'POST'}).catch(()=>{});S.token='';S.me=null;ls.del('token');ls.del('fcm');try{window.ExgNative&&window.ExgNative.setAuth&&window.ExgNative.setAuth('','')}catch(e){}location.hash='#/login';render()}
 let pollT=null;
@@ -1607,7 +1614,7 @@ async function viewLogin(el){
   if(!BASE){el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p style="color:var(--dim);max-width:320px">Приложение собрано неправильно. Скачайте актуальную версию и установите её заново.</p></div>`;return}
   clearInterval(pollT);
   const PV=S.prov||{};
-  let mode=ls.get('lgmode')==='reg'?'reg':'in',kind='',sub='',ctx={},tmr=null;   // mode: in — вход, reg — регистрация; kind: mail | simple | biz; sub: mailin | verify
+  let mode=ls.get('lgmode')==='reg'?'reg':'in',kind='',sub='',ctx={},tmr=null,agree=false;   // mode: in — вход, reg — регистрация; kind: mail | simple | biz; sub: mailin | verify
   const gIc='<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
   const stopT=()=>{clearInterval(tmr);tmr=null};
   const paint=()=>{
@@ -1616,15 +1623,16 @@ async function viewLogin(el){
     const tgBtn=t=>`<button class="btn ${mode==='in'?'ghost':''} lg-wide" id="lgTg">${t}</button>`;
     const gBtn=t=>PV.google?`<button class="btn ghost lg-wide" id="lgG">${gIc}${t}</button>`:'';
     const back=`<button class="btn ghost lg-wide" id="lgBack">Назад</button>`;
+    const agreeBox=()=>`<label class="lg-agree" id="lgAgreeL"><input type="checkbox" id="lgAgree"${agree?' checked':''}><span>Я принимаю ${legalA('terms','Пользовательское соглашение')} и ${legalA('privacy','Политику конфиденциальности')} и даю ${legalA('consent','согласие на обработку персональных данных')}</span></label>`;
     const pwForm=reg=>`<form class="lg-form" id="lgForm" autocomplete="on">${reg?`<input class="inp" id="lgName" maxlength="40" placeholder="Имя (необязательно)" autocomplete="nickname">`:''}
       <input class="inp" id="lgLogin" maxlength="${reg?32:254}" placeholder="${reg?'Логин':'Логин или почта'}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">
       <input class="inp" id="lgPass" type="password" maxlength="128" placeholder="Пароль${reg?' (от 8 символов)':''}" autocomplete="${reg?'new-password':'current-password'}">
       ${reg?`<input class="inp" id="lgPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
-      <div class="lg-err" id="lgErr"></div>
+      ${reg?agreeBox():''}<div class="lg-err" id="lgErr"></div>
       <button class="btn lg-wide" id="lgGo" type="submit">${reg?'Создать аккаунт':'Войти'}</button></form>`;
     const mailForm=()=>`<form class="lg-form" id="lgMail" autocomplete="on"><input class="inp" id="mEmail" type="email" maxlength="254" placeholder="Почта" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="email" value="${esc(ctx.email||'')}">
       ${kind==='mail'?`<input class="inp" id="mName" maxlength="40" placeholder="Имя (необязательно)" autocomplete="nickname"><input class="inp" id="mPass" type="password" maxlength="128" placeholder="Пароль (от 8 символов)" autocomplete="new-password"><input class="inp" id="mPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
-      <div class="lg-err" id="lgErr"></div><button class="btn lg-wide" id="lgGo" type="submit">${kind==='mail'?'Получить код':ctx.purpose==='reset'?'Отправить код':'Получить код'}</button></form>`;
+      ${kind==='mail'?agreeBox():''}<div class="lg-err" id="lgErr"></div><button class="btn lg-wide" id="lgGo" type="submit">${kind==='mail'?'Получить код':ctx.purpose==='reset'?'Отправить код':'Получить код'}</button></form>`;
     const verForm=()=>`<p class="lg-note">Код отправлен на <b>${esc(ctx.email)}</b>. Он действует 10 минут. Проверьте и «Спам».</p>
       <form class="lg-form" id="lgVer" autocomplete="off"><input class="inp" id="vCode" inputmode="numeric" maxlength="6" placeholder="Код из письма (6 цифр)" autocomplete="one-time-code" style="text-align:center;letter-spacing:6px;font-size:1.25rem">
       ${ctx.purpose==='reset'?`<input class="inp" id="vPass" type="password" maxlength="128" placeholder="Новый пароль (от 8 символов)" autocomplete="new-password"><input class="inp" id="vPass2" type="password" maxlength="128" placeholder="Повторите пароль" autocomplete="new-password">`:''}
@@ -1644,7 +1652,10 @@ async function viewLogin(el){
     else if(kind==='mail')body=`${mailForm()}${back}`;
     else body=`<p class="lg-note">Бизнес-аккаунт привязан к вашему Telegram: подтвердите вход в боте — аккаунт создастся автоматически.</p>${tgBtn('Зарегистрироваться через Telegram')}<div id="lgBox"></div>${back}`;
     const subtxt=sub==='verify'?'Подтверждение почты.':sub==='mailin'?(ctx.purpose==='reset'?'Восстановление пароля.':'Вход по коду.'):'Форум и соцсеть сообщества.'+(mode==='reg'&&!kind?' Выберите способ регистрации.':'');
-    el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p class="lg-sub">${subtxt}</p>${sub?'':tabs}<div class="lg-body">${body}</div></div>`;
+    const needAgree=!sub&&mode==='reg'&&(kind==='simple'||kind==='mail');
+    const legalNote=`<p class="lg-legal">${needAgree?'':(mode==='reg'&&!sub?'Регистрируясь, вы':'Продолжая, вы')+' принимаете '+legalA('terms','Пользовательское соглашение')+' и '+legalA('privacy','Политику конфиденциальности')+'. '}${legalA('','Все документы')} · ${legalA('rules','Правила')} · ${legalA('cookies','Cookie')}</p>`;
+    el.innerHTML=`<div class="login"><div class="logo"><i class="lg-mark"></i>BAZAR</div><p class="lg-sub">${subtxt}</p>${sub?'':tabs}<div class="lg-body">${body}</div>${legalNote}</div>`;
+    const ag=$('#lgAgree',el);if(ag)ag.onchange=()=>{agree=ag.checked};
     $$('.lg-tabs [data-m]',el).forEach(b=>b.onclick=()=>{mode=b.dataset.m;kind='';sub='';ls.set('lgmode',mode);clearInterval(pollT);paint()});
     $$('.lg-kind',el).forEach(b=>b.onclick=()=>{if(b.dataset.k==='google')return startG($('#lgBox',el),b);kind=b.dataset.k;paint()});
     const bk=$('#lgBack',el);if(bk)bk.onclick=()=>{if(sub==='verify'&&ctx.purpose==='register'){sub='';kind='mail'}else if(sub==='verify'){sub='mailin'}else if(sub){sub='';ctx={}}else kind='';clearInterval(pollT);paint()};
@@ -1659,11 +1670,12 @@ async function viewLogin(el){
   };
   const cooldown=n=>{const b=$('#lgRe',el);if(!b)return;let t=n;const tick=()=>{if(!b.isConnected){stopT();return}if(t<=0){b.disabled=false;b.textContent='Отправить код ещё раз';stopT();return}b.disabled=true;b.textContent='Отправить ещё раз через '+t+' с';t--};stopT();tick();tmr=setInterval(tick,1000)};
   const bad=t=>{const e=$('#lgErr',el);if(e)e.textContent=t||''};
+  const needOk=()=>{if(agree)return true;const l=$('#lgAgreeL',el);if(l){l.classList.remove('shake');void l.offsetWidth;l.classList.add('shake')}bad('Нужно принять условия, чтобы создать аккаунт');return false};
   const submitPw=async reg=>{
     const go=$('#lgGo',el),login=$('#lgLogin',el).value.trim(),pw=$('#lgPass',el).value;
     bad('');
     if(!login||!pw)return bad('Введите логин и пароль');
-    if(reg){if(pw!==$('#lgPass2',el).value)return bad('Пароли не совпадают')}
+    if(reg){if(pw!==$('#lgPass2',el).value)return bad('Пароли не совпадают');if(!needOk())return}
     go.disabled=true;
     try{const r=await post_(reg?'/auth/register':'/auth/login',reg?{login,password:pw,name:$('#lgName',el).value.trim()}:{login,password:pw});await loginDone(r)}
     catch(e){bad(e.message||'Не удалось войти');go.disabled=false}
@@ -1681,7 +1693,7 @@ async function viewLogin(el){
   const submitMail=async()=>{
     const email=$('#mEmail',el).value.trim();bad('');
     if(!/^\S+@\S+\.\S+$/.test(email))return bad('Введите корректный адрес почты');
-    if(kind==='mail'){const pw=$('#mPass',el).value;if(pw.length<8)return bad('Пароль — минимум 8 символов');if(pw!==$('#mPass2',el).value)return bad('Пароли не совпадают');ctx={purpose:'register',email,password:pw,name:$('#mName',el).value.trim()}}
+    if(kind==='mail'){const pw=$('#mPass',el).value;if(pw.length<8)return bad('Пароль — минимум 8 символов');if(pw!==$('#mPass2',el).value)return bad('Пароли не совпадают');if(!needOk())return;ctx={purpose:'register',email,password:pw,name:$('#mName',el).value.trim()}}
     else ctx={purpose:ctx.purpose||'login',email};
     await sendCode(false)};
   const submitCode=async()=>{
@@ -2728,12 +2740,18 @@ function viewSettings(el){
   el.innerHTML=`${head('Настройки')}<div style="padding:0 16px">
   <label class="lbl">Тема</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
   <label class="lbl">Акцентный цвет</label><div class="pal">${PAL.map(c=>`<i style="background:${c}" class="${c.toLowerCase()===ac.toLowerCase()?'on':''}" data-ac="${c}"></i>`).join('')}</div>
-  <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px"><button class="btn ghost" data-href="#/edit-profile">${sm('pencil',19)}Редактировать профиль</button><button class="btn ghost" id="csAll">${CS.icon}Оформление чатов</button><button class="btn ghost" data-href="#/stickers">${sm('smile',19)}Стикеры и эмодзи</button><button class="btn ghost" data-href="#/gfind">${sm('users',19)}Группы и каналы</button><button class="btn ghost" data-href="#/premium">${sm('star',19)}BAZAR Premium</button><button class="btn ghost" data-href="#/privacy">${sm('ban',19)}Конфиденциальность</button><button class="btn ghost" data-href="#/blocks">${sm('ban',19)}Чёрный список</button><button class="btn ghost" data-href="#/c/-777">${sm('chat',19)}Поддержка</button><button class="btn ghost" data-href="#/security">${sm('ban',19)}Вход и безопасность</button><button class="btn bad" id="out">Выйти из аккаунта</button></div>
-  <p style="color:var(--dim);font-size:0.75rem;margin-top:22px">${S.me.biz===false?'BAZAR · обычный аккаунт (логин и пароль).':'BAZAR · бизнес-аккаунт: аккаунты, профили и личные сообщения общие с ботом KMBP EXCHANGE.'}</p></div>`;
+  <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px"><button class="btn ghost" data-href="#/edit-profile">${sm('pencil',19)}Редактировать профиль</button><button class="btn ghost" id="csAll">${CS.icon}Оформление чатов</button><button class="btn ghost" data-href="#/stickers">${sm('smile',19)}Стикеры и эмодзи</button><button class="btn ghost" data-href="#/gfind">${sm('users',19)}Группы и каналы</button><button class="btn ghost" data-href="#/premium">${sm('star',19)}BAZAR Premium</button><button class="btn ghost" data-href="#/privacy">${sm('ban',19)}Конфиденциальность</button><button class="btn ghost" data-href="#/blocks">${sm('ban',19)}Чёрный список</button><button class="btn ghost" data-href="#/c/-777">${sm('chat',19)}Поддержка</button><button class="btn ghost" data-href="#/security">${sm('ban',19)}Вход и безопасность</button><button class="btn ghost" data-href="#/legal">${sm('file',19)}Документы и политики</button><button class="btn bad" id="out">Выйти из аккаунта</button></div>
+  <p style="color:var(--dim);font-size:0.75rem;margin-top:22px;line-height:1.7">${legalA('terms','Соглашение')} · ${legalA('privacy','Конфиденциальность')} · ${legalA('rules','Правила')} · ${legalA('','Все документы')}</p>
+  <p style="color:var(--dim);font-size:0.75rem;margin-top:10px">${S.me.biz===false?'BAZAR · обычный аккаунт (логин и пароль).':'BAZAR · бизнес-аккаунт: аккаунты, профили и личные сообщения общие с ботом KMBP EXCHANGE.'}</p></div>`;
   $$('[data-th]',el).forEach(b=>b.onclick=()=>{ls.set('theme',b.dataset.th);applyTheme();viewSettings(el)});
   $$('[data-ac]',el).forEach(b=>b.onclick=()=>{ls.set('acc',b.dataset.ac);applyTheme();viewSettings(el)});
   $('#csAll',el).onclick=()=>CS.open({});
   $('#out',el).onclick=async()=>{if(await confirmBox('Выйти из аккаунта?'))logout()}}
+/* ---------- документы ---------- */
+function viewLegal(el){
+  el.innerHTML=`${head('Документы')}<div style="padding:0 16px 30px"><p class="lg-note" style="margin:0 0 14px">Условия использования, обработка данных и правила BAZAR. Страницы открываются в браузере.</p>
+  <div style="display:flex;flex-direction:column;gap:10px">${LEGAL.map(([k,t,d])=>`<a class="lg-kind" href="${legalUrl(k)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><b>${t}</b><small>${d}</small></a>`).join('')}</div>
+  <p class="lg-note" style="margin-top:16px">${legalA('','Открыть список документов на сайте')}</p></div>`}
 /* ---------- вход и безопасность ---------- */
 function formSheet(title,note,fields,okText,submit){return new Promise(res=>{const bg=document.createElement('div');bg.className='sheet-bg';
   bg.innerHTML=`<div class="sheet" style="padding:18px 16px;gap:10px;display:flex;flex-direction:column"><div class="sh-m">${esc(title)}</div>${note?`<p class="lg-note" style="padding:0 4px">${note}</p>`:''}
@@ -3245,6 +3263,7 @@ async function render(){
     else if(r==='blocks')fn=()=>viewBlocks(t);
     else if(r==='privacy')fn=()=>viewPrivacy(t);
     else if(r==='security')fn=()=>viewSecurity(t);
+    else if(r==='legal')fn=()=>viewLegal(t);
     else fn=()=>viewFeed(t);
     await fn();
     if(my!==rid)return;

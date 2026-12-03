@@ -324,3 +324,10 @@
 - **API:** `POST /auth/email/register|code|verify|reset`, `POST /auth/google/start`, `GET /auth/google/go|cb`, `GET /auth/poll`, `POST /auth/password` (смена или первое задание), `/auth/password/remove`, `GET /account`, `POST /account/email/start|confirm|remove`, `POST /account/google/unlink`.
 - Не сделано: привязка Telegram к уже существующему аккаунту «логин/почта» (слияние аккаунтов); Apple ID.
 - Тесты: `tests/test_auth.py`. Код клиента: `viewLogin`, `viewSecurity` в `forum.src.html` (после правок `python tools/build_forum.py`).
+
+## Юридические документы
+
+`forum_legal.py` отдаёт публичные страницы без входа: `/forum/legal` (список) и `/forum/legal/{terms|privacy|consent|rules|cookies|premium|copyright}`.
+Ссылки на них стоят: в письме с кодом (подвал), на экране входа и регистрации (при регистрации по логину или почте нужна галочка согласия), в «Настройки → Документы и политики».
+Реквизиты оператора — переменные `LEGAL_OPERATOR`, `LEGAL_EMAIL`, `LEGAL_ADDRESS`, `LEGAL_UPDATED` (см. `.env.example`). Тексты — шаблон, составленный по тому, что делает код; перед публичным запуском покажите их юристу.
+Тексты лежат в самом файле (списки `TERMS`, `PRIVACY`, …) — правьте их там. Картинки для письма: `forum_assets/mail/`.
