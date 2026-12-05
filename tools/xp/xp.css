@@ -533,7 +533,8 @@ html[data-theme=xp] #muMini .prog i{background:repeating-linear-gradient(90deg,#
 [data-theme=xp] .mf-top .sleep{order:1;opacity:1}
 /* «экран» с обложкой */
 [data-theme=xp] .mf-art{margin-top:14px;padding:10px;background:#000;border:2px solid #7f9db9;border-radius:4px;box-shadow:inset 0 0 0 1px #1d3d9a,0 0 18px rgba(60,130,255,.55)}
-[data-theme=xp] .flip{width:min(100%,360px,42vh)}
+[data-theme=xp] .mf-art{container-type:size;min-height:120px}
+[data-theme=xp] .flip{width:min(100%,360px,42vh);width:min(100cqw,100cqh,360px)}
 [data-theme=xp] .flip .face,[data-theme=xp] .mf-art .mu-cv{border-radius:2px}
 [data-theme=xp] .mf-art .mu-cv{border:0;box-shadow:none}
 [data-theme=xp] .flip .fr{box-shadow:none}
@@ -560,3 +561,45 @@ html[data-theme=xp] #muMini .prog i{background:repeating-linear-gradient(90deg,#
 [data-theme=xp] .mf-p2h{background:linear-gradient(180deg,#3d95ff,#0a46d6);border-bottom:1px solid #0a2a8a;-webkit-backdrop-filter:none;backdrop-filter:none}
 [data-theme=xp] .mf-p2h .mb.pp{background:radial-gradient(circle at 35% 25%,#d6ffc8,#39d227 45%,#1d8a12);color:#fff}
 [data-theme=xp] .mf-p2h .mu-ti b{color:#fff}
+
+/* ---------- BAZAR WAVE: страница и карточки артистов — «карточка контакта» Messenger ---------- */
+[data-theme=xp] .ar-col .mu-fx,[data-theme=xp] .ar-col .mu-glow{display:none}
+[data-theme=xp] .ar-ph{width:min(60vw,230px);margin-top:6px}
+[data-theme=xp] .ar-fl{animation:none}
+[data-theme=xp] .ar-rg,[data-theme=xp] .ar-fr::before,[data-theme=xp] .ar-pi::after{display:none}
+[data-theme=xp] .ar-fr{padding:7px;border-radius:5px;border:1px solid #5f86cf;background:linear-gradient(180deg,#fff,#dbe5f9);box-shadow:inset 0 0 0 1px #fff,0 4px 10px -2px rgba(0,30,100,.45)}
+[data-theme=xp] .ar-pi{border:1px solid #7f9db9;border-radius:2px;background:linear-gradient(135deg,#7fa6ee,#2a52b8)}
+[data-theme=xp] .ar-pi img{animation:none}
+[data-theme=xp] .ar-pi em{font:700 64px/1 var(--serif);color:#fff;text-shadow:1px 1px 0 rgba(0,16,90,.6)}
+[data-theme=xp] .ar-skph{border-radius:5px}
+[data-theme=xp] .ar-kick{margin-top:14px;min-height:22px;padding:0 14px;border-radius:4px;border:1px solid #0a2a8a;font-size:.75rem;font-weight:700;letter-spacing:0;text-transform:none;color:#fff;text-shadow:1px 1px 0 #0a1f6a;
+  background:linear-gradient(180deg,#5b94f5,#2a63da 50%,#0a46d6);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+[data-theme=xp] .ar-name{margin-top:8px;font-family:inherit;font-weight:700;letter-spacing:0;font-size:clamp(26px,8.5vw,36px);color:var(--xp-navy);text-shadow:1px 1px 0 #fff}
+[data-theme=xp] .ar-chip{min-height:28px;padding:0 12px;border-radius:4px;font-size:.8125rem;font-weight:600;color:#0f1a3d;background:var(--xp-btn);border:1px solid #7f9db9;box-shadow:inset 0 0 0 1px #fff}
+[data-theme=xp] .ar-chip svg{color:#2a63d6;width:16px;height:16px}
+[data-theme=xp] .ar-chip.g{color:#0f1a3d}
+[data-theme=xp] .ar-act{gap:8px}
+[data-theme=xp] .ar-act .btn,[data-theme=xp] .ar-act .btn.ghost{min-height:44px;border-radius:4px;font-size:.9375rem;font-weight:700;color:#0f1a3d!important;background:var(--xp-btn)!important;border:1px solid #003c74;box-shadow:inset 0 0 0 1px #fff}
+[data-theme=xp] .ar-act .btn svg{color:#1d4fc4}
+[data-theme=xp] .ar-act .ar-play{color:#fff!important;background:linear-gradient(180deg,#9be58a,#2c9c1e)!important;border-color:#1d6e12;text-shadow:0 1px 0 rgba(0,60,0,.5)}
+[data-theme=xp] .ar-act .ar-play svg{color:#fff}
+[data-theme=xp] .ar-act .ar-play::after{display:none}
+[data-theme=xp] .ar-act .btn.ar-sh{width:46px}
+[data-theme=xp] .ar-pg .mu-h h3::before{width:3px;height:16px;border-radius:0;background:var(--xp-blue);box-shadow:none}
+[data-theme=xp] .ar-more{color:#1d4fc4;font-weight:700}
+[data-theme=xp] .ar-pg .mu-list{margin:0 10px;padding:0;background:#fff;border:1px solid var(--xp-edge2)}
+[data-theme=xp] .ar-pg .mu-row{margin:0;padding:6px 8px;border:0;border-bottom:1px solid #d3def7;border-radius:0;background:#fff;box-shadow:none}
+[data-theme=xp] .ar-pg .mu-row.cur{background:var(--xp-sel);box-shadow:none}
+[data-theme=xp] .ar-pg .mu-row .ar-n{font:700 .8125rem var(--serif);color:#3d4f8a}
+[data-theme=xp] .ar-pg .mu-row.cur .ar-n,[data-theme=xp] .ar-pg .mu-row.cur .mu-ti b{color:var(--xp-navy)}
+/* карточки «похожие исполнители» */
+[data-theme=xp] .ar-card{width:112px;aspect-ratio:1;border-radius:5px;border:2px solid #cfe0ff;
+  background:linear-gradient(180deg,#5aa0ff 0,#2e6cf0 10%,#1349c9 55%,#0a3aa8 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px #1349c9,0 4px 8px -2px rgba(0,16,90,.6)}
+[data-theme=xp] .ar-card::before{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 48%);opacity:.6;border-radius:inherit}
+[data-theme=xp] .ar-card::after{background:linear-gradient(180deg,transparent 50%,rgba(0,16,90,.75))}
+[data-theme=xp] .ar-card em{font:700 34px var(--serif);margin-top:-14px}
+[data-theme=xp] .ar-ov{padding:0 6px 8px;text-align:center}
+[data-theme=xp] .ar-ov b{font-family:inherit;font-size:.75rem;font-weight:700;-webkit-line-clamp:1;text-shadow:0 1px 0 rgba(0,16,90,.8)}
+[data-theme=xp] .ar-ov small{display:none}
+@media (hover:hover){[data-theme=xp] .ar-card:hover{transform:none;filter:brightness(1.1)}}
+[data-theme=xp] .ar-card{background:linear-gradient(180deg,#5aa0ff 0,#2e6cf0 10%,#1349c9 55%,#0a3aa8 100%)!important;border:2px solid #cfe0ff}
