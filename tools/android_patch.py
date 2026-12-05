@@ -5,6 +5,8 @@
   3) ExgMessagingService / IncomingCallActivity / CallActionReceiver / Push — звонки и уведомления при ЗАКРЫТОМ приложении (FCM);
      плюс правки Gradle (Firebase Messaging) — см. FCM ниже;
   4) MusicService.java   — фоновая служба плеера: уведомление с обложкой и кнопками ◀◀ ▶/❚❚ ▶▶ ✕, экран блокировки, гарнитура.
+  5) Иконка лаунчера по теме — три activity-alias (IconDefault / IconIos / IconXp) и ExgNative.setIcon('ios'|'xp'|'def');
+     картинки делает tools/make_theme_icons.py, переключение применяется, когда приложение уходит с экрана.
 Клиент (forum.src.html, EXGPerm) вызывает мост, и Android показывает системное окно «Разрешить?».
 Запуск (из android-app):  python3 ../tools/android_patch.py android/app/src/main
 """
@@ -48,8 +50,26 @@ if "ExgMessagingService" not in m:
     <receiver android:name=".CallActionReceiver" android:exported="false" />
 """
     m = m.replace("</application>", comp + "    </application>", 1)
+if "IconDefault" not in m:
+    m, n_l = re.subn(
+        r'[ \t]*<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*'
+        r'<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>[ \t]*\n?', "", m, count=1)
+    if not n_l:
+        sys.exit("в манифесте не нашёл MAIN/LAUNCHER у MainActivity — не могу перенести его на activity-alias")
+    def alias(cls, ic, on):
+        return (f'    <activity-alias android:name=".{cls}" android:targetActivity=".MainActivity" '
+                f'android:enabled="{"true" if on else "false"}" android:exported="true" '
+                f'android:icon="@mipmap/{ic}" android:roundIcon="@mipmap/{ic}_round" android:label="@string/title_activity_main">\n'
+                '        <intent-filter>\n'
+                '            <action android:name="android.intent.action.MAIN" />\n'
+                '            <category android:name="android.intent.category.LAUNCHER" />\n'
+                '        </intent-filter>\n'
+                '    </activity-alias>\n')
+    m = m.replace("</application>",
+                  alias("IconDefault", "ic_launcher", True) + alias("IconIos", "ic_launcher_ios", False)
+                  + alias("IconXp", "ic_launcher_xp", False) + "    </application>", 1)
 open(mp, "w", encoding="utf-8").write(m)
-print("manifest: добавлено", len(add), "строк + служба плеера + FCM-компоненты")
+print("manifest: добавлено", len(add), "строк + служба плеера + FCM-компоненты + иконки по темам")
 
 # ---------- MainActivity ----------
 found = glob.glob(os.path.join(main, "java", "**", "MainActivity.java"), recursive=True)
@@ -64,6 +84,7 @@ import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -172,6 +193,41 @@ public class MainActivity extends BridgeActivity {
     public void onPause() {
         visible = false;
         super.onPause();
+    }
+
+    /** Иконка на домашнем экране — по теме клиента (ios / xp / def). Переключаем, когда приложение уже не на экране:
+     *  смена activity-alias при открытом приложении на части оболочек его закрывает. */
+    @Override
+    public void onStop() {
+        applyIcon();
+        super.onStop();
+    }
+
+    private static final String[] ICON_KEY = {"def", "ios", "xp"};
+    private static final String[] ICON_CLS = {"%PKG%.IconDefault", "%PKG%.IconIos", "%PKG%.IconXp"};
+
+    private void applyIcon() {
+        try {
+            String want = Push.sp(this).getString("icon", "def");
+            int idx = 0;
+            for (int i = 0; i < ICON_KEY.length; i++) if (ICON_KEY[i].equals(want)) idx = i;
+            PackageManager pm = getPackageManager();
+            // сначала включаем нужную, потом выключаем остальные — чтобы ярлык запуска не исчезал совсем
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < ICON_CLS.length; i++) {
+                    boolean should = i == idx;
+                    if (should != (pass == 0)) continue;
+                    ComponentName cn = new ComponentName(getPackageName(), ICON_CLS[i]);
+                    int st = pm.getComponentEnabledSetting(cn);
+                    boolean on = st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i == 0);
+                    if (on == should) continue;
+                    pm.setComponentEnabledSetting(cn,
+                        should ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP);
+                }
+            }
+        } catch (Exception ignored) { }
     }
 
     /** Команда из уведомления плеера (play/pause/next/prev/seek:N/stop) -> window.__exgMedia в вебе. */
@@ -358,6 +414,15 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception e) {
                 return true;
             }
+        }
+
+        /** Тема клиента -> иконка приложения: "ios" | "xp" | что угодно другое = обычная. Применится, когда приложение свернут. */
+        @JavascriptInterface
+        public void setIcon(String name) {
+            try {
+                String n = "ios".equals(name) ? "ios" : "xp".equals(name) ? "xp" : "def";
+                Push.sp(MainActivity.this).edit().putString("icon", n).apply();
+            } catch (Exception ignored) { }
         }
 
         /** Android 14+: можно ли показывать входящий звонок на весь экран поверх блокировки. */
