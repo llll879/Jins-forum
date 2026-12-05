@@ -522,7 +522,8 @@ html[data-theme=ios] #view.enter .post:nth-child(n+6),html[data-theme=ios] #view
 [data-theme=ios] .mf-top [data-a=close] svg{width:30px;height:30px;opacity:.55}
 [data-theme=ios] .mf-top [data-a=sleep]{position:absolute;right:-8px;top:-4px;background:none}
 [data-theme=ios] .mf-art{padding:22px 0 18px}
-[data-theme=ios] .flip{width:min(100%,380px,46vh)}
+[data-theme=ios] .mf-art{container-type:size;min-height:120px}
+[data-theme=ios] .flip{width:min(100%,380px,46vh);width:min(100cqw,100cqh,380px)}
 [data-theme=ios] .flip .face,[data-theme=ios] .mf-art .mu-cv{border-radius:14px}
 [data-theme=ios] .flip .fr{box-shadow:0 28px 60px -12px rgba(0,0,0,.65),0 0 0 .5px rgba(255,255,255,.12)}
 [data-theme=ios] body:not(.mu-playing) .flip:not(.on){scale:.84}
@@ -554,3 +555,42 @@ html[data-theme=ios] #view.enter .post:nth-child(n+6),html[data-theme=ios] #view
 [data-theme=ios] .mf-p2{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(40px) saturate(1.6);backdrop-filter:blur(40px) saturate(1.6)}
 [data-theme=ios] .mf-p2h{background:rgba(30,30,34,.6)}
 [data-theme=ios] .mf-p2h .mb.pp{background:#fff;color:#000}
+
+/* ---------- BAZAR WAVE: страница и карточки артистов — в стиле Apple Music ---------- */
+[data-theme=ios] .ar-col .mu-fx{display:none}
+[data-theme=ios] .ar-ph{width:min(62vw,240px);margin-top:6px}
+[data-theme=ios] .ar-fl{animation:none}
+[data-theme=ios] .ar-rg,[data-theme=ios] .ar-fr::before,[data-theme=ios] .ar-pi::after{display:none}
+[data-theme=ios] .ar-fr{padding:0;border:0;border-radius:50%;background:none;box-shadow:0 24px 50px -16px rgba(0,0,0,.45)}
+[data-theme=ios] .ar-pi{border:0;border-radius:50%;background:linear-gradient(160deg,#8e8e93,#48484a)}
+[data-theme=ios] .ar-pi img{animation:none}
+[data-theme=ios] .ar-pi em{font:700 64px/1 var(--ios-font);color:rgba(255,255,255,.85);text-shadow:none}
+[data-theme=ios] .ar-skph{border-radius:50%}
+[data-theme=ios] .ar-kick{margin-top:18px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--acc)}
+[data-theme=ios] .ar-name{margin-top:4px;font-family:inherit;font-weight:800;letter-spacing:-.03em;font-size:clamp(30px,9.5vw,42px);color:var(--txt);text-shadow:none}
+[data-theme=ios] .ar-chip{min-height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--fill);color:var(--txt);font-size:14px;box-shadow:none}
+[data-theme=ios] .ar-chip svg{color:var(--sec);width:16px;height:16px}
+[data-theme=ios] .ar-act{gap:10px}
+[data-theme=ios] .ar-act .btn,[data-theme=ios] .ar-act .btn.ghost{min-height:50px;border:0;border-radius:14px;font-size:16px;font-weight:600;background:var(--acc-soft)!important;color:var(--acc)!important;box-shadow:none}
+[data-theme=ios] .ar-act .ar-play{background:var(--acc)!important;color:#fff!important}
+[data-theme=ios] .ar-act .ar-play::after{display:none}
+[data-theme=ios] .ar-act .btn.ar-sh{width:50px}
+[data-theme=ios] .ar-pg .mu-h h3::before{display:none}
+[data-theme=ios] .ar-more{color:var(--acc)}
+[data-theme=ios] .ar-pg .mu-list{background:none;margin:0;padding:0 16px}
+[data-theme=ios] .ar-pg .mu-row{margin:0;padding:8px 12px;border:0;border-radius:0;background:var(--card);box-shadow:none;border-bottom:.5px solid var(--line)}
+[data-theme=ios] .ar-pg .mu-row:first-child{border-radius:14px 14px 0 0}
+[data-theme=ios] .ar-pg .mu-row:last-child{border-radius:0 0 14px 14px;border-bottom:0}
+[data-theme=ios] .ar-pg .mu-row.cur{background:var(--acc-soft);box-shadow:none;border-color:var(--line)}
+[data-theme=ios] .ar-pg .mu-row .ar-n{font:600 15px var(--ios-font);color:var(--dim)}
+[data-theme=ios] .ar-pg .mu-row.cur .ar-n{color:var(--acc)}
+[data-theme=ios] .ar-pg .mu-row.cur .mu-ti b{color:var(--acc)}
+/* карточки «похожие исполнители» */
+[data-theme=ios] .ar-card{border-radius:50%;width:116px;aspect-ratio:1;box-shadow:0 8px 20px -10px rgba(0,0,0,.45);background:linear-gradient(160deg,hsl(var(--h,260) 45% 52%),hsl(calc(var(--h,260) + 40) 50% 30%))}
+[data-theme=ios] .ar-card::before{display:none}
+[data-theme=ios] .ar-card::after{background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.6))}
+[data-theme=ios] .ar-card em{font:700 34px var(--ios-font);margin-top:-14px}
+[data-theme=ios] .ar-ov{padding:0 8px 14px;text-align:center}
+[data-theme=ios] .ar-ov b{font-family:inherit;font-size:13px;font-weight:700;-webkit-line-clamp:1}
+[data-theme=ios] .ar-ov small{display:none}
+[data-theme=ios] .ar-card{background:linear-gradient(160deg,hsl(var(--h,260) 55% 58%),hsl(calc(var(--h,260) + 40) 55% 32%))!important;border:0}
