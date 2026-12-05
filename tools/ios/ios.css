@@ -242,14 +242,17 @@ html[data-theme=ios][data-ios=dark] .ios-thumb,html[data-theme=ios][data-ios=dar
 [data-theme=ios] .dot.mute{background:var(--dim)}
 [data-theme=ios] .unr{background:var(--acc);color:#fff;border-radius:999px;animation:none}
 [data-theme=ios] .cm-h{border-radius:14px;background:var(--fill);border:0;color:var(--txt);font-weight:600}
-[data-theme=ios] .pick,[data-theme=ios] .pst div,[data-theme=ios] .pch,[data-theme=ios] .ptop,[data-theme=ios] .psc,[data-theme=ios] .sched{border-radius:16px;background:var(--card);border:0}
+[data-theme=ios] .pick,[data-theme=ios] .pst div,[data-theme=ios] .pch,[data-theme=ios] .ptpost,[data-theme=ios] .psc,[data-theme=ios] .sched{border-radius:16px;background:var(--card);border:0}
 [data-theme=ios] .addph{border-radius:14px;background:var(--acc-soft);color:var(--acc);border:0}
 [data-theme=ios] .thumbs div{border-radius:10px;border:0}
 [data-theme=ios] .am-row{border-radius:12px}
 [data-theme=ios] .am-row:active{background:var(--fill)}
 
 /* ---------- профиль ---------- */
-[data-theme=ios] .pcover{display:none}
+[data-theme=ios] .pcover:not(.own){display:none}
+[data-theme=ios] .pcover.own{animation:none;height:calc(340px + var(--safe-t))}
+[data-theme=ios] .pcover.own::after{background:linear-gradient(0deg,var(--bg) 2%,rgba(0,0,0,.18) 60%,rgba(0,0,0,.25))}
+[data-theme=ios] .pcover.own~.pwrap{background:none}
 [data-theme=ios] .pwrap{background:var(--bg)}
 [data-theme=ios] .pname{font-family:inherit;font-size:min(28px,7.4vw);font-weight:700;letter-spacing:-.03em;color:var(--txt)}
 [data-theme=ios] .puser,[data-theme=ios] .pstat{color:var(--dim)}
@@ -262,7 +265,6 @@ html[data-theme=ios][data-ios=dark] .ios-thumb,html[data-theme=ios][data-ios=dar
 [data-theme=ios] .stats3 small{color:var(--dim)}
 [data-theme=ios] .bi,[data-theme=ios] .bi.dev{color:var(--ios-orange)}
 [data-theme=ios] .bi.adm{color:var(--acc)}
-[data-theme=ios] .ptop{background:none}
 
 /* ---------- нижняя панель: плавающее «жидкое стекло» ---------- */
 @media (max-width:1099px){
@@ -475,3 +477,80 @@ html[data-theme=ios] #view.enter .post:nth-child(n+6),html[data-theme=ios] #view
   html[data-theme=ios] .rl-b.on{color:var(--acc);background:var(--acc-soft)}
   html[data-theme=ios] .wm{font-size:28px}
 }
+
+/* ---------- BAZAR WAVE: «Сейчас играет» — тёмная стеклянная карточка (читается и в светлой, и в тёмной теме) ---------- */
+[data-theme=ios] .mu-np{margin:6px 16px 12px;padding:0 0 10px;border-radius:30px;overflow:hidden;color:#fff;isolation:isolate;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--acc) 38%,#1c1c1e) 0,#1c1c1e 60%,#0b0b0d 100%);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px -16px rgba(0,0,0,.5)}
+[data-theme=ios] .np-wv{height:150px;margin:0 0 4px}
+[data-theme=ios] .np-card{margin:0 18px;gap:14px}
+[data-theme=ios] .np-cv .mu-cv{width:64px;height:64px;border-radius:14px;border:0;box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+[data-theme=ios] .np-ti b{font-size:19px;font-weight:700;letter-spacing:-.025em;color:#fff}
+[data-theme=ios] .np-ti small{font-size:14px;letter-spacing:0;text-transform:none;color:rgba(235,235,245,.6)}
+[data-theme=ios] .np-i{background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px}
+[data-theme=ios] .np-i svg{width:20px;height:20px}
+[data-theme=ios] .np-eq i{background:#fff;width:3px;border-radius:2px}
+[data-theme=ios] .np-bar{margin:14px 20px 0}
+[data-theme=ios] .np-bar input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
+[data-theme=ios] .np-bar input[type=range]::-webkit-slider-thumb{width:0;height:0;margin-top:0}
+[data-theme=ios] .np-bar input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.28)}
+[data-theme=ios] .np-bar input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}
+[data-theme=ios] .np-bar input[type=range]::-moz-range-thumb{width:0;height:0}
+[data-theme=ios] .np-t{font-size:12px;color:rgba(235,235,245,.6)}
+[data-theme=ios] .np-ctl{margin:6px 22px 2px}
+[data-theme=ios] .np-ctl button{color:#fff;transition:transform .35s var(--ios-spring)}
+[data-theme=ios] .np-ctl button.sm{color:rgba(235,235,245,.55)}
+[data-theme=ios] .np-ctl button.sm.on{color:#fff;background:rgba(255,255,255,.18)}
+[data-theme=ios] .np-ctl button.pp{width:72px;height:72px;border:0;background:#fff;color:#000;box-shadow:0 10px 26px -8px rgba(0,0,0,.6)}
+[data-theme=ios] .np-ctl button.pp svg{width:30px;height:30px}
+
+/* ---------- музыка в профиле: круглые иконки ---------- */
+[data-theme=ios] .pm-ic,[data-theme=ios] .pm-ic .pm-eq{border-radius:50%}
+[data-theme=ios] .pm-disc .mu-cv,[data-theme=ios] .pm-disc .mu-cv::after{border-radius:50%}
+[data-theme=ios] .pm-list .mu-cv,[data-theme=ios] .pm .mu-row .mu-cv{border-radius:50%}
+[data-theme=ios] .pm{border-radius:26px}
+
+/* ---------- BAZAR WAVE: полноэкранный плеер в духе «Apple Music» ---------- */
+[data-theme=ios] #muFull{--bg:#000;--txt:#fff;--dim:rgba(235,235,245,.62);--sec:rgba(235,235,245,.62);--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.22);--fill:rgba(255,255,255,.14);--fill2:rgba(255,255,255,.28);--acc-soft:rgba(255,255,255,.16);
+  background:#000;color:#fff;font-family:var(--ios-font)}
+[data-theme=ios] #muFull .bgc{filter:blur(70px) saturate(1.9) brightness(.62);opacity:1;transform:scale(1.4)}
+[data-theme=ios] #muFull .bgc::after{background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.5) 100%)}
+[data-theme=ios] .mf-p1{padding:calc(8px + var(--safe-t)) 26px calc(26px + var(--safe-b))}
+[data-theme=ios] .mf-top{position:relative;justify-content:center;min-height:30px}
+[data-theme=ios] .mf-top small{display:none}
+[data-theme=ios] .mf-top [data-a=close]{position:absolute;left:50%;top:0;transform:translateX(-50%);width:80px;height:30px;border-radius:15px}
+[data-theme=ios] .mf-top [data-a=close] svg{width:30px;height:30px;opacity:.55}
+[data-theme=ios] .mf-top [data-a=sleep]{position:absolute;right:-8px;top:-4px;background:none}
+[data-theme=ios] .mf-art{padding:22px 0 18px}
+[data-theme=ios] .flip{width:min(100%,380px,46vh)}
+[data-theme=ios] .flip .face,[data-theme=ios] .mf-art .mu-cv{border-radius:14px}
+[data-theme=ios] .flip .fr{box-shadow:0 28px 60px -12px rgba(0,0,0,.65),0 0 0 .5px rgba(255,255,255,.12)}
+[data-theme=ios] body:not(.mu-playing) .flip:not(.on){scale:.84}
+[data-theme=ios] .fl-hint{background:rgba(60,60,67,.55);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border-radius:15px;box-shadow:none;font-weight:600}
+[data-theme=ios] .flip .bk{background:rgba(40,40,44,.55);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8)}
+[data-theme=ios] .mf-info{gap:8px}
+[data-theme=ios] .mf-info .mu-ti b{font-family:inherit;font-size:22px;font-weight:700;letter-spacing:-.03em;color:#fff}
+[data-theme=ios] .mf-info .mu-ti small{font-size:17px;color:rgba(235,235,245,.62)}
+[data-theme=ios] .mf-info .mu-lk{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff}
+[data-theme=ios] .mf-info .mu-lk svg{width:18px;height:18px}
+[data-theme=ios] .mf-info .mu-lk.on{background:#fff;color:#ff375f}
+[data-theme=ios] .mf-seek{margin-top:18px}
+[data-theme=ios] .mf-seek input::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.92) var(--p),rgba(255,255,255,.25) var(--p))}
+[data-theme=ios] .mf-seek input::-moz-range-track{height:7px;border-radius:4px;background:rgba(255,255,255,.25)}
+[data-theme=ios] .mf-seek input::-moz-range-progress{height:7px;border-radius:4px;background:rgba(255,255,255,.92)}
+[data-theme=ios] .mf-seek input::-moz-range-thumb{width:0;height:0}
+[data-theme=ios] .mf-seek div{font-size:12px;font-weight:500;color:rgba(235,235,245,.6)}
+[data-theme=ios] .mf-ctl{margin-top:14px;padding:0 4px}
+[data-theme=ios] .mf-ctl button{color:#fff;background:none;width:56px;height:56px;transition:transform .35s var(--ios-spring)}
+[data-theme=ios] .mf-ctl button:active{transform:scale(.86)}
+[data-theme=ios] .mf-ctl button svg{width:34px;height:34px}
+[data-theme=ios] .mf-ctl button.sm svg{width:22px;height:22px;color:rgba(235,235,245,.6)}
+[data-theme=ios] .mf-ctl button.sm.on{background:rgba(255,255,255,.2)}
+[data-theme=ios] .mf-ctl button.sm.on svg{color:#fff}
+[data-theme=ios] .mf-ctl button.pp{width:76px;height:76px;background:none;color:#fff;box-shadow:none}
+[data-theme=ios] .mf-ctl button.pp svg{width:50px;height:50px}
+[data-theme=ios] .mf-nx{color:rgba(235,235,245,.5);font-size:12px}
+[data-theme=ios] .mf-more{margin-top:14px;background:rgba(255,255,255,.16);color:#fff;border-radius:18px;padding:8px 16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+[data-theme=ios] .mf-p2{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(40px) saturate(1.6);backdrop-filter:blur(40px) saturate(1.6)}
+[data-theme=ios] .mf-p2h{background:rgba(30,30,34,.6)}
+[data-theme=ios] .mf-p2h .mb.pp{background:#fff;color:#000}
