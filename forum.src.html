@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>BAZAR</title>
-<link rel="icon" type="image/png" href="{{img:logo-sm}}"><link rel="apple-touch-icon" href="{{img:logo-sm}}">
+<link rel="icon" type="image/png" href="{{img:logo-sm}}" id="appIcon"><link rel="apple-touch-icon" href="{{img:logo-sm}}" id="appIconT">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* ===== BAZAR · чёрный минимализм =====
@@ -390,7 +390,7 @@ html.net-off #app{padding-top:26px}
 .sched{margin-top:12px;border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--card)}.sched b{display:block;font-size:0.9375rem}.sched small{display:block;color:var(--dim);font-size:0.75rem;margin:2px 0 10px;line-height:1.4}.sched .row2{display:flex;gap:8px}.sched .inp{flex:1;min-width:0}
 .pst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}.pst div{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 8px;text-align:center}.pst b{display:block;font-size:1.25rem;font-weight:700}.pst small{color:var(--dim);font-size:0.6875rem}
 .pch{margin:12px 16px 0;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px}.pch>b{font-size:0.8125rem;color:var(--dim);font-weight:500}.pch .bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:10px}.pch .bars i{flex:1;background:var(--acc);opacity:.85;border-radius:4px 4px 2px 2px;min-height:3px}.pch .bars i.z{opacity:.18}.pch .ax{display:flex;justify-content:space-between;color:var(--dim);font-size:0.625rem;margin-top:6px}
-.ptop,.psc{display:flex;align-items:center;gap:10px;margin:8px 16px 0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;text-decoration:none;color:inherit}.ptop .t,.psc .t{flex:1;min-width:0}.ptop b,.psc b{display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptop small,.psc small{color:var(--dim);font-size:0.75rem}.psc .btn{padding:7px 12px;font-size:0.8125rem}
+.ptpost,.psc{display:flex;align-items:center;gap:10px;margin:8px 16px 0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;text-decoration:none;color:inherit}.ptpost .t,.psc .t{flex:1;min-width:0}.ptpost b,.psc b{display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptpost small,.psc small{color:var(--dim);font-size:0.75rem}.psc .btn{padding:7px 12px;font-size:0.8125rem}
 .tag.ppin{background:var(--acc-soft);color:var(--txt)}
 .mhint{margin:8px 2px 0;font-size:0.7812rem;color:var(--dim)}.mhint[hidden]{display:none}
 .thumbs button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1}
@@ -1611,7 +1611,8 @@ const emptyBox=(ic,t)=>`<div class="empty"><div class="big">${IC[ic]}</div>${t}<
 
 /* ---------- тема ---------- */
 const PAL=['#ffffff','#4cd6a0','#4aa8ff','#ff6fae','#ffb454','#ff6b7a','#b0b0c0'];
-function applyTheme(){const t=ls.get('theme')||'dark';if(ls.get('accv')!=='2'){ls.set('acc','#ffffff');ls.set('accv','2')}document.documentElement.dataset.theme=t;if(window.IOS)window.IOS.sync();let a=ls.get('acc')||(S.me&&/^#[0-9a-f]{6}$/i.test(S.me.accent||'')?S.me.accent:'#ffffff');if(a.toLowerCase()==='#ffffff')a=t==='xp'?'#1f4fd0':t==='ios'?(window.IOS?window.IOS.accent():'#007aff'):'#ffffff';document.documentElement.style.setProperty('--acc',a);const m=a.match(/\w\w/g).map(x=>parseInt(x,16));document.documentElement.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const lu=(.299*m[0]+.587*m[1]+.114*m[2]);document.documentElement.style.setProperty('--on-acc',lu>150?'#000':'#fff');const mt=$('meta[name=theme-color]');if(mt)mt.content=t==='xp'?'#0a50e8':(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#000')}
+const APP_ICONS={xp:'{{img:icon-xp}}',ios:'{{img:icon-ios}}',def:'{{img:logo-sm}}'};
+function applyTheme(){const t=ls.get('theme')||'dark';{const u=APP_ICONS[t]||APP_ICONS.def;['appIcon','appIconT'].forEach(i=>{const e=document.getElementById(i);if(e&&e.getAttribute('href')!==u)e.setAttribute('href',u)})}if(ls.get('accv')!=='2'){ls.set('acc','#ffffff');ls.set('accv','2')}document.documentElement.dataset.theme=t;if(window.IOS)window.IOS.sync();let a=ls.get('acc')||(S.me&&/^#[0-9a-f]{6}$/i.test(S.me.accent||'')?S.me.accent:'#ffffff');if(a.toLowerCase()==='#ffffff')a=t==='xp'?'#1f4fd0':t==='ios'?(window.IOS?window.IOS.accent():'#007aff'):'#ffffff';document.documentElement.style.setProperty('--acc',a);const m=a.match(/\w\w/g).map(x=>parseInt(x,16));document.documentElement.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const lu=(.299*m[0]+.587*m[1]+.114*m[2]);document.documentElement.style.setProperty('--on-acc',lu>150?'#000':'#fff');const mt=$('meta[name=theme-color]');if(mt)mt.content=t==='xp'?'#0a50e8':(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#000')}
 
 IC.clockI=I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 /* ---------- юридические документы (страницы отдаёт сервер: /forum/legal/…) ---------- */
