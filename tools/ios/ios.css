@@ -1,0 +1,477 @@
+/* ===== BAZAR · тема «iOS» (data-theme="ios") =====
+   Современный iOS («жидкое стекло»): матовые полупрозрачные панели, плавающая нижняя панель с «скользящей» подсветкой,
+   большие заголовки, сгруппированные списки, переключатели и сегменты как в «Настройках», шторки с «ручкой» и жестом смахивания,
+   пузыри как в «Сообщениях», пружинные анимации и push-переходы между экранами.
+   Светлый и тёмный вид переключаются сами по системе (html[data-ios=light|dark]) или вручную в «Настройки → Тема».
+   Всё ограничено [data-theme=ios], остальные темы не затрагиваются.
+   Подключается в forum.src.html через inc:ios/ios.css — после xp.css. Логика (режим, «таблетка» панели, сегменты, шторки) — ios.js. */
+
+/* ---------- палитра и материалы ---------- */
+[data-theme=ios]{
+  color-scheme:light;
+  --ios-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+  --ios-blue:#007aff;--ios-green:#34c759;--ios-red:#ff3b30;--ios-orange:#ff9500;--ios-yellow:#ffcc00;--ios-pink:#ff2d55;--ios-purple:#af52de;--ios-teal:#30b0c7;--ios-indigo:#5856d6;
+  --bg:#f2f2f7;--card:#fff;--card2:#e5e5ea;--solid:#fff;--glass:#fff;
+  --line:rgba(60,60,67,.13);--line2:rgba(60,60,67,.24);
+  --txt:#000;--dim:#8a8a8e;--sec:rgba(60,60,67,.62);
+  --acc:#007aff;--acc-soft:rgba(0,122,255,.13);--on-acc:#fff;--bad:#ff3b30;--ok:#34c759;--gold:#ff9500;
+  --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
+  --mat:rgba(249,249,251,.72);--mat-thick:rgba(250,250,252,.88);--mat-bar:rgba(255,255,255,.58);
+  --edge:rgba(255,255,255,.7);--edge2:rgba(255,255,255,.35);
+  --shadow:0 8px 30px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.07);
+  --shadow-card:0 1px 2px rgba(0,0,0,.04);
+  --blur:saturate(190%) blur(26px);
+  --serif:var(--ios-font);--pill:var(--fill);--bar:var(--mat);--tile:var(--fill);
+  --me-bubble:#007aff;--in-bubble:#e9e9eb;--in-txt:#000;
+  --safe-t:env(safe-area-inset-top,0px);
+  /* пружины: BOUNCY — лёгкий «отскок» (5%), SOFT — почти без него; EASE — кривая iOS для переходов и шторок */
+  --ios-spring:linear(0,.07,.229,.419,.601,.757,.877,.961,1.014,1.043,1.053,1.053,1.046,1.036,1.026,1.016,1.009,1.004,1,.998,.997,.997,.997,.998,.998,.999,.999,1,1,1,1,1,1,1,1);
+  --ios-soft:linear(0,.059,.192,.349,.503,.639,.75,.836,.9,.945,.974,.993,1.004,1.009,1.011,1.011,1.01,1.008,1.006,1.005,1.003,1.002,1.001,1.001,1,1,1,1,1,1,1,1,1,1,1);
+  --ios-ease:cubic-bezier(.32,.72,0,1);
+  --ease:var(--ios-ease);--spring:var(--ios-spring);
+}
+html[data-theme=ios][data-ios=dark]{
+  color-scheme:dark;
+  --ios-blue:#0a84ff;--ios-green:#30d158;--ios-red:#ff453a;--ios-orange:#ff9f0a;--ios-yellow:#ffd60a;--ios-pink:#ff375f;--ios-purple:#bf5af2;--ios-teal:#40c8e0;--ios-indigo:#5e5ce6;
+  --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--solid:#1c1c1e;--glass:#1c1c1e;
+  --line:rgba(84,84,88,.5);--line2:rgba(84,84,88,.75);
+  --txt:#fff;--dim:#8e8e93;--sec:rgba(235,235,245,.6);
+  --acc:#0a84ff;--acc-soft:rgba(10,132,255,.2);--bad:#ff453a;--ok:#30d158;--gold:#ff9f0a;
+  --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);
+  --mat:rgba(30,30,32,.72);--mat-thick:rgba(28,28,30,.9);--mat-bar:rgba(44,44,46,.55);
+  --edge:rgba(255,255,255,.16);--edge2:rgba(255,255,255,.07);
+  --shadow:0 10px 36px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4);
+  --shadow-card:none;
+  --me-bubble:#0a84ff;--in-bubble:#26262a;--in-txt:#fff;
+}
+/* без «стекла» (слабые устройства / по выбору): панели становятся плотными, размытие выключается */
+html[data-theme=ios][data-glass=off]{--blur:none;--mat:var(--card);--mat-bar:var(--card);--mat-thick:var(--card)}
+
+html[data-theme=ios],html[data-theme=ios] body{font-family:var(--ios-font);-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--txt);letter-spacing:-.011em}
+[data-theme=ios] button,[data-theme=ios] input,[data-theme=ios] textarea,[data-theme=ios] select{font-family:inherit}
+html[data-theme=ios] #app{background:var(--bg);border:0;box-shadow:none}
+html[data-theme=ios] #app::after{display:none!important}
+[data-theme=ios] h1,[data-theme=ios] h2,[data-theme=ios] h3{letter-spacing:-.022em}
+[data-theme=ios] a{color:var(--acc)}
+[data-theme=ios] ::selection{background:var(--acc-soft)}
+[data-theme=ios] hr{border:0;border-top:.5px solid var(--line2)}
+
+/* общий «отклик» нажатия — пружинный */
+[data-theme=ios] .btn,[data-theme=ios] .pill,[data-theme=ios] .tab,[data-theme=ios] .chip,[data-theme=ios] .act,[data-theme=ios] .ib,[data-theme=ios] .tcard,[data-theme=ios] .attb,
+[data-theme=ios] .mu-chip,[data-theme=ios] .mu-wt,[data-theme=ios] .tchip,[data-theme=ios] .send,[data-theme=ios] .addph{
+  transition:transform .45s var(--ios-spring),background-color .25s,color .25s,opacity .2s,box-shadow .3s;-webkit-user-select:none;user-select:none}
+[data-theme=ios] .btn:active:not(:disabled),[data-theme=ios] .pill:active,[data-theme=ios] .tab:active,[data-theme=ios] .chip:active,[data-theme=ios] .tcard:active,
+[data-theme=ios] .mu-chip:active,[data-theme=ios] .mu-wt:active,[data-theme=ios] .send:active,[data-theme=ios] .addph:active{transform:scale(.95);transition-duration:.12s}
+[data-theme=ios] .ib:active,[data-theme=ios] .act:active,[data-theme=ios] .attb:active{transform:scale(.88);transition-duration:.12s;background:var(--fill)}
+
+/* ---------- верхние панели: большой заголовок → «стеклянная» строка ---------- */
+[data-theme=ios] .top{position:sticky;top:0;z-index:8;padding:calc(14px + var(--safe-t)) 16px 8px 20px;gap:4px;align-items:center;
+  background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background-color .3s,box-shadow .3s}
+[data-theme=ios] .wm{font-size:34px;font-weight:800;letter-spacing:-.035em;line-height:1.1;color:var(--txt);transition:font-size .4s var(--ios-ease),letter-spacing .4s}
+[data-theme=ios] .top .ib{width:38px;height:38px;border-radius:50%;background:var(--fill);color:var(--acc)}
+[data-theme=ios] .top .ib svg{width:22px;height:22px;stroke-width:1.9}
+[data-theme=ios] .top .av{width:38px;height:38px;margin-left:6px;font-size:16px;border:0}
+[data-theme=ios] .top .badge{top:-2px;right:-2px}
+[data-theme=ios] .stitle{font-family:inherit;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--sec);margin:22px 32px 8px}
+[data-theme=ios] .ph2,[data-theme=ios] .chat-h{
+  background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:.5px solid transparent;transition:border-color .3s}
+[data-theme=ios] .chead,[data-theme=ios] .mu-top{background:transparent;border-bottom:.5px solid transparent;transition:background-color .3s,border-color .3s}
+html[data-theme=ios] #app.ios-scrolled .chead,html[data-theme=ios] #app.ios-scrolled .mu-top{background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+html[data-theme=ios] #app.ios-scrolled .ph2,html[data-theme=ios] #app.ios-scrolled .chead,html[data-theme=ios] #app.ios-scrolled .mu-top{border-bottom-color:var(--line2)}
+html[data-theme=ios] #app.ios-scrolled .top{background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 .5px 0 var(--line2)}
+html[data-theme=ios] #app.ios-scrolled .top .wm{font-size:20px;letter-spacing:-.02em}
+[data-theme=ios] .ph2{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:4px;padding:calc(8px + var(--safe-t)) 10px 8px;min-height:calc(52px + var(--safe-t))}
+[data-theme=ios] .ph2 h2{flex:1;min-width:0;font-family:inherit;font-size:17px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt);margin:0}
+[data-theme=ios] .ph2 .sp{display:none}
+[data-theme=ios] .ph2:not(:has(> :nth-child(4)))::after{content:"";width:38px;flex:none}
+[data-theme=ios] .ph2 .ib.round,[data-theme=ios] .chead .ib.round,[data-theme=ios] .chat-h .ib.round{width:38px;height:38px;background:var(--fill);border:0;color:var(--acc);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:50%}
+[data-theme=ios] .ph2 .ib svg,[data-theme=ios] .chead .ib svg{width:22px;height:22px;stroke-width:2}
+[data-theme=ios] .chead{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:6px;padding:calc(14px + var(--safe-t)) 16px 8px 20px}
+[data-theme=ios] .chead h2{flex:1;font-family:inherit;font-size:34px;font-weight:800;letter-spacing:-.035em;color:var(--txt);margin:0}
+[data-theme=ios] .mast{display:none}
+
+/* ---------- поиск ---------- */
+[data-theme=ios] .searchpill,[data-theme=ios] .search-box,[data-theme=ios] .compose-row{
+  background:var(--fill);border:0;border-radius:14px;min-height:40px;margin:6px 16px 0;padding:0 6px 0 12px;color:var(--dim);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=ios] .searchpill .sp-l{font-size:17px;gap:8px;color:var(--dim)}
+[data-theme=ios] .searchpill svg,[data-theme=ios] .search-box svg{width:19px;height:19px;color:var(--dim);stroke-width:2}
+[data-theme=ios] .searchpill .ib{width:34px;height:34px;background:none;color:var(--acc)}
+[data-theme=ios] .searchpill .ib svg{width:22px;height:22px;color:var(--acc)}
+[data-theme=ios] .search-box{gap:8px;display:flex;align-items:center}
+[data-theme=ios] .search-box input{background:none;border:0;color:var(--txt);font-size:17px;outline:none;flex:1}
+
+/* ---------- плитки «Главная / Разделы / Чаты / Профиль» ---------- */
+[data-theme=ios] .pills{gap:10px;margin:16px 16px 0;padding:0;border:0;background:none;overflow:visible}
+[data-theme=ios] .pill{flex:1;flex-direction:column;gap:6px;padding:12px 2px 10px;min-height:0;height:auto;border:0;border-radius:18px;background:var(--card);box-shadow:var(--shadow-card);color:var(--txt);font-size:min(12px,3.2vw);font-weight:500;letter-spacing:0}
+[data-theme=ios] .pill svg{width:26px;height:26px;color:var(--acc);stroke-width:1.7}
+[data-theme=ios] .pill:nth-child(2) svg{color:var(--ios-orange)}[data-theme=ios] .pill:nth-child(3) svg{color:var(--ios-green)}[data-theme=ios] .pill:nth-child(4) svg{color:var(--ios-purple)}
+[data-theme=ios] .pill.on{background:var(--acc);color:#fff;font-weight:600;box-shadow:0 6px 18px -6px var(--acc)}
+[data-theme=ios] .pill.on svg{color:#fff!important}
+[data-theme=ios] .pill.on::after{display:none}
+[data-theme=ios] .pill .badge{top:6px;right:calc(50% - 28px)}
+[data-theme=ios] .badge{background:var(--ios-red);color:#fff;box-shadow:0 0 0 2px var(--bg);font-weight:700}
+[data-theme=ios] .badge:not([hidden]){animation:iosPop .5s var(--ios-spring) both}
+[data-theme=ios] .compose-row{margin-top:10px}
+
+/* ---------- сегменты (вкладки Лента / Популярное / Подписки …) ---------- */
+[data-theme=ios] .tabs{position:relative;display:flex;gap:0;margin:16px 16px 6px;padding:2px;border-radius:12px;background:var(--fill);overflow:hidden}
+[data-theme=ios] .tabs .tab{position:relative;z-index:1;flex:1;border:0!important;background:transparent!important;color:var(--txt);font-size:13px;font-weight:500;min-height:32px;padding:0 8px;border-radius:10px;box-shadow:none;text-align:center;white-space:nowrap}
+[data-theme=ios] .tabs .tab.on{color:var(--txt)!important;font-weight:600}
+[data-theme=ios] .tabs.ios-seg .tab.on{background:transparent!important}
+[data-theme=ios] .tabs:not(.ios-seg) .tab.on{background:var(--card)!important;box-shadow:0 2px 6px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
+[data-theme=ios] .tabs .tab:active{transform:scale(.97)}
+.ios-thumb{position:absolute;top:2px;bottom:2px;left:0;border-radius:10px;background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04);z-index:0;pointer-events:none;
+  transition:transform .5s var(--ios-spring),width .5s var(--ios-spring)}
+html[data-theme=ios][data-ios=dark] .ios-thumb,html[data-theme=ios][data-ios=dark] .tabs:not(.ios-seg) .tab.on{background:#636366!important;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+/* остальные «чипы» — капсулы */
+[data-theme=ios] .chip,[data-theme=ios] .mu-chip,[data-theme=ios] .tchip,[data-theme=ios] .bchip,[data-theme=ios] .ar-chip,[data-theme=ios] .mu-wt{
+  background:var(--fill);color:var(--txt);border:0;border-radius:999px;font-weight:500;min-height:32px;padding:0 14px}
+[data-theme=ios] .chip.on,[data-theme=ios] .mu-chip.on,[data-theme=ios] .tchip.on,[data-theme=ios] .bchip.on,[data-theme=ios] .ar-chip.on,[data-theme=ios] .mu-wt.on{background:var(--acc);color:#fff}
+/* вкладки вне блока .tabs (если встречаются отдельно, например выбор темы) */
+[data-theme=ios] .tab{border:0;background:var(--fill);color:var(--txt);border-radius:999px;font-weight:500}
+[data-theme=ios] .tab.on{background:var(--acc)!important;color:#fff!important}
+
+/* ---------- кнопки ---------- */
+[data-theme=ios] .btn{min-height:50px;border-radius:14px;padding:0 22px;font-size:17px;font-weight:600;letter-spacing:-.02em;gap:8px;box-shadow:none;border:0}
+[data-theme=ios] .btn:not(.ghost):not(.bad){background:var(--acc)!important;color:#fff!important;border:0}
+[data-theme=ios] .btn:not(.ghost):not(.bad)::after{display:none}
+[data-theme=ios] .btn:hover:not(:disabled){filter:none}
+[data-theme=ios] .btn.ghost{background:var(--acc-soft)!important;color:var(--acc)!important;border:0!important}
+[data-theme=ios] .btn.bad{background:color-mix(in srgb,var(--bad) 14%,transparent)!important;color:var(--bad)!important;border:0!important}
+[data-theme=ios] .btn.sm{min-height:34px;padding:0 16px;border-radius:999px;font-size:15px}
+[data-theme=ios] .btn:disabled{opacity:.4}
+[data-theme=ios] .btn svg{width:20px;height:20px}
+[data-theme=ios] .lg-wide{border-radius:14px}
+[data-theme=ios] .ib{border-radius:50%}
+[data-theme=ios] .ib.round,[data-theme=ios] .tools .ib{background:var(--fill);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=ios] .send{border-radius:50%;background:var(--acc)!important;color:#fff;border:0;box-shadow:none}
+[data-theme=ios] .more{color:var(--acc)}
+
+/* ---------- поля ---------- */
+[data-theme=ios] .inp,[data-theme=ios] .cform textarea,[data-theme=ios] .cform .mtx,[data-theme=ios] .mu-search input{
+  background:var(--fill)!important;color:var(--txt);border:0!important;border-radius:12px;min-height:44px;padding:11px 14px;font-size:17px;box-shadow:none;transition:box-shadow .25s,background-color .25s}
+[data-theme=ios] .inp:focus,[data-theme=ios] .cform textarea:focus,[data-theme=ios] .cform .mtx:focus{border:0!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 55%,transparent)}
+[data-theme=ios] .inp::placeholder,[data-theme=ios] .cform textarea::placeholder,[data-theme=ios] .cform .mtx:empty::before{color:var(--dim)}
+[data-theme=ios] .inp,[data-theme=ios] textarea.inp{caret-color:var(--acc)}
+[data-theme=ios] textarea.inp{min-height:110px;border-radius:14px}
+[data-theme=ios] .lbl{display:block;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--sec);margin:22px 4px 8px}
+[data-theme=ios] .sec{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--sec);margin:20px 20px 6px;background:none;border:0}
+
+/* переключатель 51×31 как в iOS: растягивается под пальцем, зелёный */
+[data-theme=ios] .sw{width:51px;height:31px;border-radius:999px;background:var(--fill2);border:0;box-shadow:none;transition:background-color .3s var(--ios-ease)}
+[data-theme=ios] .sw::after{top:2px;left:2px;width:27px;height:27px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16),0 3px 1px rgba(0,0,0,.06);
+  transition:transform .5s var(--ios-spring),width .25s var(--ios-ease)}
+[data-theme=ios] .sw:active::after{width:34px}
+[data-theme=ios] .sw.on{background:var(--ios-green)}
+[data-theme=ios] .sw.on::after{transform:translateX(20px)}
+[data-theme=ios] .sw.on:active::after{transform:translateX(13px)}
+[data-theme=ios] .pal i{border-radius:50%;border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2);transition:transform .4s var(--ios-spring)}
+[data-theme=ios] .pal i[data-ac="#ffffff"]{background:var(--acc)!important}
+[data-theme=ios] .pal i.on{outline:3px solid var(--acc);outline-offset:2px;transform:scale(1.05)}
+
+/* ---------- аватары ---------- */
+[data-theme=ios] .av,[data-theme=ios] .av.sup{border-radius:50%;border:0;color:#fff;font-family:inherit;font-weight:600;box-shadow:none;background:linear-gradient(180deg,#a5aab8,#7d8294)}
+[data-theme=ios] .av.sup{background:linear-gradient(180deg,#5ac8fa,#007aff);font-size:.6em;letter-spacing:0}
+[data-theme=ios] .av.xl{border:0;box-shadow:0 8px 24px -8px rgba(0,0,0,.35)}
+
+/* ---------- лента: посты и «Актуальное» ---------- */
+[data-theme=ios] .glass,[data-theme=ios] .card-l{background:var(--card);border:0;border-radius:20px;box-shadow:var(--shadow-card);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=ios] .post{background:var(--card);border:0;border-radius:22px;margin:10px 16px;box-shadow:var(--shadow-card);padding:14px 14px 6px}
+[data-theme=ios] .post.full{background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:6px 16px}
+[data-theme=ios] .pt{font-family:inherit;font-size:20px;font-weight:700;letter-spacing:-.025em;color:var(--txt)}
+[data-theme=ios] .pb{font-size:16px;line-height:1.4;color:var(--txt)}
+[data-theme=ios] .pn b{font-weight:600;color:var(--txt)}
+[data-theme=ios] .pn small,[data-theme=ios] small{color:var(--dim)}
+[data-theme=ios] .tag,[data-theme=ios] .mine-tag{background:var(--acc-soft);color:var(--acc);border-radius:999px;font-weight:600;border:0;animation:none;box-shadow:none}
+[data-theme=ios] .tag.pin{background:color-mix(in srgb,var(--ios-orange) 18%,transparent);color:var(--ios-orange)}
+[data-theme=ios] .imgs{border-radius:16px;border:0;overflow:hidden}
+[data-theme=ios] .acts{border-top:0;gap:2px}
+[data-theme=ios] .act{color:var(--dim);border-radius:999px;padding:6px 10px}
+[data-theme=ios] .act svg{width:23px;height:23px;stroke-width:1.7}
+[data-theme=ios] .act.on{color:var(--ios-red)}
+[data-theme=ios] .act.sv.on{color:var(--acc)}
+[data-theme=ios] .act.on svg{animation:iosPop .55s var(--ios-spring)}
+[data-theme=ios] .act.on svg{fill:color-mix(in srgb,currentColor 85%,transparent)}
+[data-theme=ios] .cmt{border-bottom:.5px solid var(--line2)}
+[data-theme=ios] .cb .h b{font-weight:600}
+[data-theme=ios] .trend{padding-top:18px}
+[data-theme=ios] .th{padding:0 20px 8px}
+[data-theme=ios] .th b{font-family:inherit;font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--txt)}
+[data-theme=ios] .th b svg{color:var(--ios-orange)}
+[data-theme=ios] .th a{color:var(--acc);font-size:15px}
+[data-theme=ios] .trend-row{scroll-snap-type:x mandatory;scroll-padding:0 16px}
+[data-theme=ios] .tcard{scroll-snap-align:start;border-radius:22px;border:0;background:var(--card);color:var(--txt);box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}
+[data-theme=ios] .tcard .bg,[data-theme=ios] .tcard .bg.f0{background:linear-gradient(160deg,#5ac8fa,#007aff);filter:none}
+[data-theme=ios] .tcard .bg.f1{background:linear-gradient(160deg,#ff9f0a,#ff375f)}
+[data-theme=ios] .tcard .bg.f2{background:linear-gradient(160deg,#bf5af2,#5e5ce6)}
+[data-theme=ios] .tcard .bg.f3{background:linear-gradient(160deg,#30d158,#30b0c7)}
+[data-theme=ios] .tcard::after{background:linear-gradient(0deg,rgba(0,0,0,.45),transparent 60%)}
+[data-theme=ios] .tcard .tt,[data-theme=ios] .tcard .st{color:#fff;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+[data-theme=ios] .tcard .cat{background:rgba(255,255,255,.28);color:#fff;border-radius:999px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+[data-theme=ios] .hero{border-radius:22px;border:0;background:linear-gradient(160deg,#5ac8fa,#007aff)}
+[data-theme=ios] .hero .k,[data-theme=ios] .hero .t{color:#fff}
+[data-theme=ios] .hero .go{border-radius:999px;background:#fff;color:var(--ios-blue);border:0}
+[data-theme=ios] .empty,[data-theme=ios] .empty .big{color:var(--dim)}
+[data-theme=ios] .spin{width:26px;height:26px;margin:44px auto;border:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0,var(--dim) 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));
+  animation:iosSpin .9s steps(12) infinite;box-shadow:none}
+[data-theme=ios] .spin::before{display:none}
+@keyframes iosSpin{to{transform:rotate(360deg)}}
+
+/* ---------- списки: сгруппированные «карточки» как в Настройках ---------- */
+[data-theme=ios] .grow{margin:0 16px 10px;min-height:60px;padding:0 14px 0 12px;gap:12px;border-radius:18px;background:var(--card);border:0;box-shadow:var(--shadow-card);transition:background-color .2s,transform .4s var(--ios-spring)}
+[data-theme=ios] .grow:active{background:var(--fill2);transform:scale(.985);filter:none}
+[data-theme=ios] .grow .gi,[data-theme=ios] .grow .gi.gold,[data-theme=ios] .grow .gi.role{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;border:0;box-shadow:none}
+[data-theme=ios] .grow:nth-of-type(6n+1) .gi{background:var(--ios-blue)}[data-theme=ios] .grow:nth-of-type(6n+2) .gi{background:var(--ios-orange)}
+[data-theme=ios] .grow:nth-of-type(6n+3) .gi{background:var(--ios-green)}[data-theme=ios] .grow:nth-of-type(6n+4) .gi{background:var(--ios-pink)}
+[data-theme=ios] .grow:nth-of-type(6n+5) .gi{background:var(--ios-purple)}[data-theme=ios] .grow:nth-of-type(6n) .gi{background:var(--ios-teal)}
+[data-theme=ios] .grow .gi svg{width:21px;height:21px;stroke-width:1.8}
+[data-theme=ios] .grow .t b{font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--txt)}
+[data-theme=ios] .grow .t small{font-size:13px;color:var(--dim)}
+[data-theme=ios] .grow>svg{width:16px;height:16px;color:color-mix(in srgb,var(--dim) 70%,transparent);stroke-width:2.4}
+[data-theme=ios] .crow,[data-theme=ios] .row{position:relative;background:transparent;border:0;transition:background-color .15s}
+[data-theme=ios] .crow{padding-left:16px}
+[data-theme=ios] .crow::after{content:"";position:absolute;left:78px;right:0;bottom:0;height:.5px;background:var(--line2)}
+[data-theme=ios] .crow:active,[data-theme=ios] .row:active{background:var(--fill);transform:none}
+[data-theme=ios] .crow:hover,[data-theme=ios] .row:hover{background:transparent}
+[data-theme=ios] .crow.act{background:var(--acc-soft)}
+[data-theme=ios] .crow .t b{font-size:17px;font-weight:600;letter-spacing:-.02em;color:var(--txt)}
+[data-theme=ios] .crow .t small{font-size:15px;color:var(--dim)}
+[data-theme=ios] .crow .r{color:var(--dim);font-size:14px}
+[data-theme=ios] .dot{width:11px;height:11px;border-radius:50%;background:var(--acc);box-shadow:none;animation:none}
+[data-theme=ios] .dot.mute{background:var(--dim)}
+[data-theme=ios] .unr{background:var(--acc);color:#fff;border-radius:999px;animation:none}
+[data-theme=ios] .cm-h{border-radius:14px;background:var(--fill);border:0;color:var(--txt);font-weight:600}
+[data-theme=ios] .pick,[data-theme=ios] .pst div,[data-theme=ios] .pch,[data-theme=ios] .ptop,[data-theme=ios] .psc,[data-theme=ios] .sched{border-radius:16px;background:var(--card);border:0}
+[data-theme=ios] .addph{border-radius:14px;background:var(--acc-soft);color:var(--acc);border:0}
+[data-theme=ios] .thumbs div{border-radius:10px;border:0}
+[data-theme=ios] .am-row{border-radius:12px}
+[data-theme=ios] .am-row:active{background:var(--fill)}
+
+/* ---------- профиль ---------- */
+[data-theme=ios] .pcover{display:none}
+[data-theme=ios] .pwrap{background:var(--bg)}
+[data-theme=ios] .pname{font-family:inherit;font-size:min(28px,7.4vw);font-weight:700;letter-spacing:-.03em;color:var(--txt)}
+[data-theme=ios] .puser,[data-theme=ios] .pstat{color:var(--dim)}
+[data-theme=ios] .pstat i{background:var(--ios-green);box-shadow:0 0 0 3px color-mix(in srgb,var(--ios-green) 25%,transparent)}
+[data-theme=ios] .pbio{color:var(--txt)}
+[data-theme=ios] .stats3{margin:18px 0 10px;background:var(--card);border:0;border-radius:18px;box-shadow:var(--shadow-card)}
+[data-theme=ios] .stats3>div{border-left:.5px solid var(--line2);padding:12px 0}
+[data-theme=ios] .stats3>div:first-child{border-left:0}
+[data-theme=ios] .stats3 b{font-size:20px;font-weight:700;color:var(--txt)}
+[data-theme=ios] .stats3 small{color:var(--dim)}
+[data-theme=ios] .bi,[data-theme=ios] .bi.dev{color:var(--ios-orange)}
+[data-theme=ios] .bi.adm{color:var(--acc)}
+[data-theme=ios] .ptop{background:none}
+
+/* ---------- нижняя панель: плавающее «жидкое стекло» ---------- */
+@media (max-width:1099px){
+html[data-theme=ios] #view{padding-bottom:110px}
+html[data-theme=ios] nav.bar{left:16px;right:16px;bottom:calc(10px + var(--safe-b));min-height:66px;padding:5px;gap:2px;border-radius:36px;border:0;
+  background:var(--mat-bar);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1.5px 0 var(--edge),var(--shadow);animation:iosBarIn .8s var(--ios-spring) both;isolation:isolate}
+html[data-theme=ios] nav.bar button{min-height:56px;gap:3px;border-radius:30px;font-size:10.5px;font-weight:600;letter-spacing:.01em;color:var(--sec);background:none!important;box-shadow:none!important;position:relative;z-index:1;
+  transition:color .3s,transform .45s var(--ios-spring)}
+html[data-theme=ios] nav.bar button svg{width:25px;height:25px;stroke-width:1.7;transition:transform .5s var(--ios-spring),fill .3s}
+html[data-theme=ios] nav.bar button:active{transform:scale(.9)}
+html[data-theme=ios] nav.bar button:hover:not(.on){color:var(--sec)}
+html[data-theme=ios] nav.bar button.on{color:var(--acc)}
+html[data-theme=ios] nav.bar button.on::after{display:none}
+html[data-theme=ios] nav.bar button.on svg{transform:scale(1.06);fill:color-mix(in srgb,currentColor 22%,transparent);stroke-width:1.9}
+html[data-theme=ios] nav.bar .plus{flex:none;width:52px;height:52px;margin:0 4px;border-radius:50%;background:var(--acc)!important;color:#fff;border:0;box-shadow:0 8px 20px -6px var(--acc),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-theme=ios] nav.bar .plus svg{width:26px;height:26px;stroke-width:2.2;fill:none!important;transform:none}
+html[data-theme=ios] nav.bar .plus:hover{transform:none}
+html[data-theme=ios] nav.bar .plus:active{transform:scale(.88) rotate(90deg)}
+html[data-theme=ios] nav.bar .plus.on{background:var(--acc)!important;transform:none}
+html[data-theme=ios] nav.bar .badge{top:3px;right:calc(50% - 22px)}
+html[data-theme=ios] nav.bar .ios-pill{position:absolute;z-index:0;left:0;top:5px;height:calc(100% - 10px);border-radius:30px;pointer-events:none;
+  background:var(--fill);box-shadow:inset 0 0 0 .5px var(--edge2),inset 0 1px 0 var(--edge2);opacity:0;
+  transition:transform .6s var(--ios-spring),width .6s var(--ios-spring),opacity .25s}
+html[data-theme=ios] nav.bar .ios-pill.show{opacity:1}
+/* мини-плеер BAZAR WAVE — «стеклянная» плашка над панелью */
+html[data-theme=ios] #muMini{left:16px;right:16px;bottom:calc(10px + 66px + 8px + var(--safe-b));height:60px;border-radius:22px;padding:0 10px 0 8px;gap:10px;overflow:hidden;
+  background:var(--mat)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:0;box-shadow:inset 0 0 0 .5px var(--edge),var(--shadow)}
+html[data-theme=ios] #muMini .mu-cv{width:44px;height:44px;border-radius:10px}
+html[data-theme=ios] #muMini .mu-ti b{font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--txt)}
+html[data-theme=ios] #muMini .mu-ti small{font-size:13px;color:var(--dim)}
+html[data-theme=ios] #muMini .mb{width:38px;height:38px;border-radius:50%;background:transparent;border:0;color:var(--txt);box-shadow:none}
+html[data-theme=ios] #muMini .mb.pp{background:var(--fill);color:var(--txt)}
+html[data-theme=ios] #muMini .prog{height:3px;background:var(--fill)}
+html[data-theme=ios] #muMini .prog i{background:var(--txt);border-radius:2px}
+}
+@keyframes iosBarIn{from{opacity:0;transform:translateY(120%) scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- шторки, меню, уведомления ---------- */
+[data-theme=ios] .sheet-bg{background:rgba(0,0,0,.3);-webkit-backdrop-filter:none;backdrop-filter:none;animation:iosFade .35s var(--ios-ease) both;transition:background-color .3s}
+html[data-theme=ios][data-ios=dark] .sheet-bg{background:rgba(0,0,0,.5)}
+[data-theme=ios] .sheet,[data-theme=ios] .cs-panel{position:relative;background:var(--mat-thick)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:0;border-radius:30px 30px 0 0;
+  padding:22px 10px calc(14px + var(--safe-b));max-height:86%;box-shadow:inset 0 1px 0 var(--edge),0 -10px 50px rgba(0,0,0,.25);
+  animation:iosSheet .55s var(--ios-ease) backwards;will-change:transform;overscroll-behavior:contain}
+[data-theme=ios] .sheet::before,[data-theme=ios] .cs-panel::before{content:"";position:absolute;left:50%;top:7px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--fill2)}
+[data-theme=ios] .sheet.ios-drag{animation:none;transition:none}
+[data-theme=ios] .sheet.ios-snap{transition:transform .35s var(--ios-ease)}
+@keyframes iosSheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes iosFade{from{opacity:0}to{opacity:1}}
+[data-theme=ios] .sheet .sh-m,[data-theme=ios] .sh-m{font-size:13px;font-weight:600;color:var(--dim);text-align:center;margin:0 0 8px}
+[data-theme=ios] .sheet .row{min-height:54px;padding:0 16px;gap:14px;border-radius:0;border-bottom:.5px solid var(--line2);font-size:17px;color:var(--txt)}
+[data-theme=ios] .sheet .row svg{width:22px;height:22px;color:var(--acc);stroke-width:1.8}
+[data-theme=ios] .sheet .row.bad,[data-theme=ios] .sheet .row.bad svg{color:var(--bad)}
+[data-theme=ios] .sheet .row:last-child{border-bottom:0}
+[data-theme=ios] .sheet .row b{font-weight:400}
+[data-theme=ios] .sheet.ios-act .row:last-child{margin-top:10px;border:0;border-radius:16px;background:var(--card);justify-content:center;font-weight:600}
+[data-theme=ios] .sheet.ios-act .row:last-child b{font-weight:600;color:var(--acc)}
+[data-theme=ios] .sheet.ios-act .row:nth-last-child(2){border-bottom:0}
+[data-theme=ios] .sheet .row:active{background:var(--fill)}
+[data-theme=ios] .rxbar{border-bottom:0;background:var(--fill);border-radius:999px;margin:0 4px 10px;padding:4px}
+[data-theme=ios] .rxbar button{border-radius:50%;transition:transform .4s var(--ios-spring),background-color .2s}
+[data-theme=ios] .rxbar button:active{transform:scale(1.4)}
+[data-theme=ios] .rxbar button.on{background:var(--acc-soft)}
+[data-theme=ios] .rxbar button{animation:iosPop .5s var(--ios-spring) backwards}
+[data-theme=ios] .rxbar button:nth-child(2){animation-delay:.03s}[data-theme=ios] .rxbar button:nth-child(3){animation-delay:.06s}[data-theme=ios] .rxbar button:nth-child(4){animation-delay:.09s}
+[data-theme=ios] .rxbar button:nth-child(5){animation-delay:.12s}[data-theme=ios] .rxbar button:nth-child(6){animation-delay:.15s}[data-theme=ios] .rxbar button:nth-child(7){animation-delay:.18s}[data-theme=ios] .rxbar button:nth-child(8){animation-delay:.21s}
+[data-theme=ios] .toast{background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--txt);border:0;border-radius:999px;padding:12px 20px;box-shadow:inset 0 0 0 .5px var(--edge),var(--shadow);font-size:15px;font-weight:500;animation:iosToast 2.8s linear both}
+[data-theme=ios] .toast.err{color:var(--bad)}
+@keyframes iosToast{0%{opacity:0;transform:translate(-50%,24px) scale(.88);animation-timing-function:var(--ios-spring)}12%{opacity:1;transform:translate(-50%,0) scale(1)}88%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,10px) scale(.96)}}
+[data-theme=ios] .nbn{background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--txt);border:0;border-radius:24px;box-shadow:inset 0 0 0 .5px var(--edge),var(--shadow);animation:iosBanner .7s var(--ios-spring) both}
+@keyframes iosBanner{from{opacity:0;transform:translateY(-130%) scale(.94)}to{opacity:1;transform:none}}
+[data-theme=ios] .kv-tip{background:var(--mat-thick);color:var(--txt);border:0;border-radius:12px;box-shadow:var(--shadow)}
+[data-theme=ios] #netBar{background:var(--ios-orange);color:#fff;border:0;font-weight:600}
+[data-theme=ios] .gal{background:rgba(0,0,0,.94)}
+
+/* ---------- чаты ---------- */
+[data-theme=ios] .chat-h{position:relative;z-index:6;padding:calc(8px + var(--safe-t)) 10px 8px;gap:8px;border-bottom:.5px solid var(--line2)}
+[data-theme=ios] .chat-h b{font-weight:600;letter-spacing:-.02em}
+[data-theme=ios] .chat-h .ib{color:var(--acc)}
+[data-theme=ios] .chat-h .ib svg{width:23px;height:23px}
+[data-theme=ios] .chat-log{background:var(--bg);gap:3px;padding:12px 12px 8px}
+:where([data-theme=ios]) .msg{border-radius:19px 19px 19px 6px;background:var(--in-bubble);color:var(--in-txt);border:0;box-shadow:none;padding:8px 13px;font-size:17px;line-height:1.3;letter-spacing:-.015em;
+  transform-origin:0 100%;animation:iosMsg .6s var(--ios-spring) both}
+:where([data-theme=ios]) .msg.me{border-radius:19px 19px 6px 19px;background:var(--me-bubble)!important;color:#fff!important;transform-origin:100% 100%}
+[data-theme=ios] .msg small{color:color-mix(in srgb,currentColor 55%,transparent);opacity:1;font-size:11px}
+[data-theme=ios] .msg.me small{color:rgba(255,255,255,.7)}
+[data-theme=ios] .msg.me a,[data-theme=ios] .msg.me .rq b,[data-theme=ios] .msg.me .pqa,[data-theme=ios] .msg.me .fw{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.5)}
+[data-theme=ios] .msg.me .rq,[data-theme=ios] .msg.me .pq,[data-theme=ios] .msg.me .lkc{border-left-color:rgba(255,255,255,.7);background:rgba(255,255,255,.16)}
+[data-theme=ios] .rq,[data-theme=ios] .pq{border-radius:10px}
+@keyframes iosMsg{from{opacity:0;transform:scale(.6) translateY(14px)}to{opacity:1;transform:none}}
+[data-theme=ios] .cform{background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:.5px solid var(--line2);padding:8px 10px calc(8px + var(--safe-b));gap:8px;align-items:flex-end}
+[data-theme=ios] .cform .mtx,[data-theme=ios] .cform textarea{border-radius:20px;min-height:38px;padding:8px 14px;font-size:17px;background:var(--card)!important;box-shadow:inset 0 0 0 .5px var(--line2)!important}
+[data-theme=ios] .cform .mtx:focus,[data-theme=ios] .cform textarea:focus{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 60%,transparent)!important}
+[data-theme=ios] .cform .send,[data-theme=ios] .cform .attb{width:34px;height:34px;min-height:34px;padding:0;flex:none}
+[data-theme=ios] .cform .attb{background:var(--fill);color:var(--sec);border-radius:50%}
+[data-theme=ios] .rform{background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+[data-theme=ios] .reply-to{background:var(--mat);color:var(--txt);border-top:.5px solid var(--line2);border-left:3px solid var(--acc)}
+[data-theme=ios] .mf .mf-i{background:var(--acc);border-radius:12px;box-shadow:none}
+[data-theme=ios] .msg.me .mf .mf-i{background:rgba(255,255,255,.25)}
+[data-theme=ios] .wvc{border-radius:16px;background:var(--card);border:0}
+[data-theme=ios] .wvc-p{border-radius:50%;background:var(--acc);color:#fff;border:0}
+[data-theme=ios] .rx{border-radius:999px;background:var(--fill);border:0}
+[data-theme=ios] .rx.on{background:var(--acc-soft)}
+
+/* ---------- BAZAR WAVE ---------- */
+[data-theme=ios] .mu::before{display:none}
+[data-theme=ios] .mu-top{position:sticky;top:0;z-index:8;padding:calc(10px + var(--safe-t)) 16px 8px;border-bottom:.5px solid transparent}
+[data-theme=ios] .mu-top h2{font-family:inherit;font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--txt)}
+[data-theme=ios] .mu-top h2 b{color:var(--acc)}
+[data-theme=ios] .mu-top .mu-logo{border-radius:12px;background:linear-gradient(160deg,#ff375f,#ff9f0a)}
+[data-theme=ios] .mu-top small,[data-theme=ios] .mu-note{color:var(--dim)}
+[data-theme=ios] .mu-search input{border-radius:12px}
+[data-theme=ios] .mu-h h3{font-family:inherit;font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--txt)}
+[data-theme=ios] .mu-list{background:var(--card);border-radius:18px;margin:0 16px;padding:4px 0;overflow:hidden}
+[data-theme=ios] .mu-row{border-radius:0;padding:8px 14px;transition:background-color .15s}
+[data-theme=ios] .mu-row:active{background:var(--fill)}
+[data-theme=ios] .mu-row.cur{background:var(--acc-soft)}
+[data-theme=ios] .mu-cv{border-radius:10px;border:0}
+[data-theme=ios] .mu-ti b{font-weight:500;color:var(--txt)}
+[data-theme=ios] .mu-ti small,[data-theme=ios] .mu-dur{color:var(--dim)}
+[data-theme=ios] .mu-lk.on{color:var(--ios-red)}
+[data-theme=ios] .mu-cd{border-radius:24px;border:0!important;box-shadow:0 14px 28px -14px rgba(0,0,0,.5)!important}
+[data-theme=ios] .mu-cd.on{box-shadow:0 18px 36px -12px color-mix(in srgb,var(--acc) 70%,#000)!important}
+[data-theme=ios] .mu-dots button{width:7px;height:7px;border-radius:50%;background:var(--fill2);border:0;transition:width .5s var(--ios-spring),background-color .3s}
+[data-theme=ios] .mu-dots button.on{width:20px;border-radius:4px;background:var(--txt)}
+[data-theme=ios] .mu-spinb{border-radius:50%;background:var(--acc)!important;color:#fff;border:0}
+[data-theme=ios] #muFull{background:var(--bg);color:var(--txt)}
+[data-theme=ios] .mf-art .mu-cv{border-radius:20px;box-shadow:0 24px 50px -16px rgba(0,0,0,.55)}
+[data-theme=ios] .mf-ctl button{border-radius:50%;background:transparent;border:0;color:var(--txt);box-shadow:none}
+[data-theme=ios] .mf-ctl button.pp{width:72px;height:72px;background:var(--txt);color:var(--bg)}
+[data-theme=ios] .mf-ctl button.sm.on svg{color:var(--acc)}
+[data-theme=ios] .mf-seek input::-webkit-slider-runnable-track{height:6px;border-radius:3px;border:0;background:linear-gradient(90deg,var(--txt) var(--p),var(--fill2) var(--p))}
+[data-theme=ios] .mf-seek input::-webkit-slider-thumb{width:0;height:0;margin-top:0;border:0}
+[data-theme=ios] .np-eq i{background:var(--acc);border-radius:2px}
+
+/* ---------- вход ---------- */
+[data-theme=ios] .login .logo{font-family:inherit;color:var(--txt);font-weight:800;letter-spacing:-.04em}
+[data-theme=ios] .lg-mark{border-radius:27%;border:0;box-shadow:0 14px 34px -10px rgba(0,0,0,.45)}
+[data-theme=ios] .lg-sub,[data-theme=ios] .lg-note,[data-theme=ios] .lg-legal{color:var(--dim)}
+[data-theme=ios] .lg-legal a{color:var(--acc)}
+[data-theme=ios] .lg-err{color:var(--bad)}
+[data-theme=ios] .lg-kind{border-radius:18px;border:0;background:var(--card);transition:transform .45s var(--ios-spring)}
+[data-theme=ios] .lg-tabs{position:relative;padding:2px;border-radius:12px;background:var(--fill);gap:0}
+[data-theme=ios] .lg-tabs .tab{flex:1;border-radius:10px;background:transparent;color:var(--txt);font-size:15px}
+[data-theme=ios] .lg-tabs .tab.on{background:var(--card)!important;color:var(--txt)!important;box-shadow:0 2px 6px rgba(0,0,0,.14)}
+html[data-theme=ios][data-ios=dark] .lg-tabs .tab.on{background:#636366!important}
+
+/* ---------- анимации: push-переходы между экранами, плавное появление ---------- */
+@keyframes iosPush{from{transform:translateX(34%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes iosPop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+@keyframes iosBack{from{transform:translateX(-22%);opacity:.5}to{transform:none;opacity:1}}
+@keyframes iosTab{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes iosRise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+[data-theme=ios] #view.enter{animation:iosTab .38s var(--ios-ease) both}
+html[data-theme=ios][data-ios-dir=push] #view.enter{animation:iosPush .55s var(--ios-ease) both}
+html[data-theme=ios][data-ios-dir=back] #view.enter{animation:iosBack .5s var(--ios-ease) both}
+html[data-theme=ios] #view.enter>div>*,html[data-theme=ios] #view.enter .post,html[data-theme=ios] #view.enter .grow,html[data-theme=ios] #view.enter .crow,html[data-theme=ios] #view.enter .tcard,
+html[data-theme=ios] #view.enter .cmt,html[data-theme=ios] #view.enter .row,html[data-theme=ios] #view.enter .hero,html[data-theme=ios] #view.enter .compose-row,html[data-theme=ios] #view.enter .pills,
+html[data-theme=ios] #view.enter .stitle,html[data-theme=ios] #view.enter .pick,html[data-theme=ios] #view.enter .pad>.glass,html[data-theme=ios] #view.enter .stats3,html[data-theme=ios] #view.enter .ph2,
+html[data-theme=ios] #view.enter .search-box,html[data-theme=ios] #view.enter .emos{animation:none}
+/* карточки ленты и списки чуть «всплывают» по очереди — только при открытии корневых вкладок */
+html[data-theme=ios]:not([data-ios-dir=push]):not([data-ios-dir=back]) #view.enter .post,html[data-theme=ios]:not([data-ios-dir=push]):not([data-ios-dir=back]) #view.enter .grow,
+html[data-theme=ios]:not([data-ios-dir=push]):not([data-ios-dir=back]) #view.enter .tcard{animation:iosRise .6s var(--ios-spring) backwards}
+html[data-theme=ios] #view.enter .post:nth-child(2),html[data-theme=ios] #view.enter .grow:nth-child(2){animation-delay:.04s}
+html[data-theme=ios] #view.enter .post:nth-child(3),html[data-theme=ios] #view.enter .grow:nth-child(3){animation-delay:.08s}
+html[data-theme=ios] #view.enter .post:nth-child(4),html[data-theme=ios] #view.enter .grow:nth-child(4){animation-delay:.12s}
+html[data-theme=ios] #view.enter .post:nth-child(5),html[data-theme=ios] #view.enter .grow:nth-child(5){animation-delay:.16s}
+html[data-theme=ios] #view.enter .post:nth-child(n+6),html[data-theme=ios] #view.enter .grow:nth-child(n+6){animation-delay:.2s}
+[data-theme=ios] .pavrow .av.xl{animation:iosPop .6s var(--ios-spring) both}
+[data-theme=ios] .rxpop{animation:rxPop .9s var(--ios-ease) forwards}
+[data-theme=ios] .mast .st,[data-theme=ios] .mast::before,[data-theme=ios] .brand .star,[data-theme=ios] .pcover,[data-theme=ios] .empty .big{animation:none}
+@media (prefers-reduced-motion:reduce){
+  [data-theme=ios] *,[data-theme=ios] *::before,[data-theme=ios] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* ---------- настройки: превью темы и опции ---------- */
+.ios-prev{display:none;margin:14px 0 0;border-radius:26px;overflow:hidden;position:relative;height:204px;max-width:340px;background:var(--bg);box-shadow:0 0 0 .5px var(--line2),0 12px 30px -14px rgba(0,0,0,.4)}
+.ios-prev.show{display:block;animation:iosRise .6s var(--ios-spring) both}
+.ios-prev .pt{position:absolute;left:16px;top:12px;font:800 22px/1.1 var(--ios-font,system-ui);letter-spacing:-.03em;color:var(--txt)}
+.ios-prev .m{position:absolute;max-width:70%;padding:7px 12px;border-radius:17px;font:15px/1.25 var(--ios-font,system-ui);letter-spacing:-.01em}
+.ios-prev .m.a{left:12px;top:52px;background:var(--in-bubble);color:var(--in-txt);border-bottom-left-radius:5px}
+.ios-prev .m.b{right:12px;top:94px;background:var(--me-bubble);color:#fff;border-bottom-right-radius:5px}
+.ios-prev .bar{position:absolute;left:14px;right:14px;bottom:10px;height:46px;border-radius:24px;background:var(--mat-bar);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 .5px var(--edge),0 6px 18px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.ios-prev .bar i{width:26px;height:26px;border-radius:8px;background:var(--dim);opacity:.45}
+.ios-prev .bar i.on{background:var(--acc);opacity:1}
+.ios-opts{display:none;margin-top:14px;border-radius:16px;background:var(--card);overflow:hidden}
+.ios-opts.show{display:block}
+.ios-opt{display:flex;align-items:center;gap:12px;padding:11px 14px;position:relative;min-height:52px}
+.ios-opt+.ios-opt::before{content:"";position:absolute;left:14px;right:0;top:0;height:.5px;background:var(--line2)}
+.ios-opt .t{flex:1;min-width:0}.ios-opt .t b{display:block;font-weight:500;font-size:16px}.ios-opt .t small{color:var(--dim);font-size:12.5px;line-height:1.3;display:block}
+.ios-seg3{display:flex;padding:2px;border-radius:9px;background:var(--fill);position:relative;flex:none}
+.ios-seg3 button{position:relative;z-index:1;border:0;background:none;color:var(--txt);font-size:13px;font-weight:500;padding:5px 11px;border-radius:7px;transition:font-weight .2s}
+.ios-seg3 button.on{font-weight:600}
+.ios-seg3 .ios-thumb{top:2px;bottom:2px;border-radius:7px}
+
+/* ---------- компьютерная версия: окраска без смены каркаса ---------- */
+@media (min-width:1100px){
+  html[data-theme=ios] nav.bar{background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:none;border:0;border-radius:0;animation:none}
+  html[data-theme=ios] nav.bar::after{background:var(--line2)}
+  html[data-theme=ios] nav.bar button{color:var(--txt);border-radius:12px;font-weight:500;font-size:inherit}
+  html[data-theme=ios] nav.bar button:hover{background:var(--fill)}
+  html[data-theme=ios] nav.bar button.on{background:var(--acc-soft)!important;color:var(--acc);box-shadow:none!important}
+  html[data-theme=ios] nav.bar button.on::before{display:none}
+  html[data-theme=ios] nav.bar button.nb-new{background:var(--acc)!important;color:#fff;border-radius:999px}
+  html[data-theme=ios] nav.bar .ios-pill{display:none}
+  html[data-theme=ios] .nb-me{background:var(--card);border:0;border-radius:14px}
+  html[data-theme=ios] .nb-w{color:var(--txt)}
+  html[data-theme=ios] .rl-s,html[data-theme=ios] .rl-c,html[data-theme=ios] .rl-m{background:var(--card);border:0;border-radius:16px}
+  html[data-theme=ios] .rl-c h3{color:var(--txt);font-family:inherit}
+  html[data-theme=ios] .rl-b.on{color:var(--acc);background:var(--acc-soft)}
+  html[data-theme=ios] .wm{font-size:28px}
+}
