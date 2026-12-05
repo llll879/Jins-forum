@@ -160,6 +160,8 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .imgs.n2 .mt,.imgs.n4 .mt,.imgs.n3 .mt:not(:first-child),.imgs.big .mt{aspect-ratio:1}
 .imgs.n3 .mt:first-child{grid-row:span 2}
 .imgs.big{grid-template-columns:1fr 1fr}.imgs.big.odd .mt:first-child{grid-column:span 2;aspect-ratio:16/10}
+.imgs .mt.vid .vph{width:100%;height:100%;min-height:150px;background:radial-gradient(120% 90% at 28% 8%,#2d2842 0,#0e0b17 68%)}.imgs.n1 .mt.vid .vph{min-height:220px}
+.imgs .mt.vid img{min-height:150px}.imgs.n1 .mt.vid img{min-height:220px}
 .imgs .mt.vid video:not([src]){height:100%;min-height:150px}.imgs.n1 .mt.vid video:not([src]){min-height:220px}
 .imgs .mp{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none}.imgs .mp svg{width:24px;height:24px;margin-left:2px}
 .imgs .mvs{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:0.7188rem;line-height:1.2}
@@ -383,6 +385,13 @@ html.net-off #app{padding-top:26px}
 .thumbs .tv{position:absolute;left:5px;bottom:5px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;pointer-events:none}.thumbs .tv svg{width:11px;height:11px;margin-left:1px}
 .thumbs .tvbig{position:absolute;inset:0;display:grid;place-items:center;align-content:center;background:var(--card2);color:var(--dim);font-size:0.6875rem;text-align:center;line-height:1.3;padding:4px}.thumbs .tvbig svg{width:22px;height:22px;color:var(--acc);display:block;margin:0 auto 2px}
 .thumbs .sx-pe{right:4px;bottom:4px;pointer-events:none}
+.thumbs .cv-b{position:absolute;left:4px;top:4px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.7);color:#fff;font-size:0.625rem;line-height:1.5;cursor:pointer;font-style:normal;z-index:2}
+.cvv{display:block;width:100%;max-height:46vh;border-radius:14px;background:#000;object-fit:contain}.cvr{width:100%;margin:16px 0 4px;accent-color:var(--acc)}
+.sched{margin-top:12px;border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--card)}.sched b{display:block;font-size:0.9375rem}.sched small{display:block;color:var(--dim);font-size:0.75rem;margin:2px 0 10px;line-height:1.4}.sched .row2{display:flex;gap:8px}.sched .inp{flex:1;min-width:0}
+.pst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}.pst div{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 8px;text-align:center}.pst b{display:block;font-size:1.25rem;font-weight:700}.pst small{color:var(--dim);font-size:0.6875rem}
+.pch{margin:12px 16px 0;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px}.pch>b{font-size:0.8125rem;color:var(--dim);font-weight:500}.pch .bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:10px}.pch .bars i{flex:1;background:var(--acc);opacity:.85;border-radius:4px 4px 2px 2px;min-height:3px}.pch .bars i.z{opacity:.18}.pch .ax{display:flex;justify-content:space-between;color:var(--dim);font-size:0.625rem;margin-top:6px}
+.ptop,.psc{display:flex;align-items:center;gap:10px;margin:8px 16px 0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;text-decoration:none;color:inherit}.ptop .t,.psc .t{flex:1;min-width:0}.ptop b,.psc b{display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptop small,.psc small{color:var(--dim);font-size:0.75rem}.psc .btn{padding:7px 12px;font-size:0.8125rem}
+.tag.ppin{background:var(--acc-soft);color:var(--txt)}
 .mhint{margin:8px 2px 0;font-size:0.7812rem;color:var(--dim)}.mhint[hidden]{display:none}
 .thumbs button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1}
 
@@ -1040,6 +1049,8 @@ mark.sm.cur{background:#ffd65a;color:#1b1630;box-shadow:0 0 0 2px rgba(255,214,9
 {{inc:secret/secret.css}}
 {{inc:attach/attach.css}}
 {{inc:desktop/desktop.css}}
+{{inc:xp/xp.css}}
+{{inc:ios/ios.css}}
 </style>
 </head>
 <body>
@@ -1600,8 +1611,9 @@ const emptyBox=(ic,t)=>`<div class="empty"><div class="big">${IC[ic]}</div>${t}<
 
 /* ---------- тема ---------- */
 const PAL=['#ffffff','#4cd6a0','#4aa8ff','#ff6fae','#ffb454','#ff6b7a','#b0b0c0'];
-function applyTheme(){const t=ls.get('theme')||'dark';if(ls.get('accv')!=='2'){ls.set('acc','#ffffff');ls.set('accv','2')}document.documentElement.dataset.theme=t;let a=ls.get('acc')||(S.me&&/^#[0-9a-f]{6}$/i.test(S.me.accent||'')?S.me.accent:'#ffffff');if(a.toLowerCase()==='#ffffff')a='#ffffff';document.documentElement.style.setProperty('--acc',a);const m=a.match(/\w\w/g).map(x=>parseInt(x,16));document.documentElement.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const lu=(.299*m[0]+.587*m[1]+.114*m[2]);document.documentElement.style.setProperty('--on-acc',lu>150?'#000':'#fff');const mt=$('meta[name=theme-color]');if(mt)mt.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#000'}
+function applyTheme(){const t=ls.get('theme')||'dark';if(ls.get('accv')!=='2'){ls.set('acc','#ffffff');ls.set('accv','2')}document.documentElement.dataset.theme=t;if(window.IOS)window.IOS.sync();let a=ls.get('acc')||(S.me&&/^#[0-9a-f]{6}$/i.test(S.me.accent||'')?S.me.accent:'#ffffff');if(a.toLowerCase()==='#ffffff')a=t==='xp'?'#1f4fd0':t==='ios'?(window.IOS?window.IOS.accent():'#007aff'):'#ffffff';document.documentElement.style.setProperty('--acc',a);const m=a.match(/\w\w/g).map(x=>parseInt(x,16));document.documentElement.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const lu=(.299*m[0]+.587*m[1]+.114*m[2]);document.documentElement.style.setProperty('--on-acc',lu>150?'#000':'#fff');const mt=$('meta[name=theme-color]');if(mt)mt.content=t==='xp'?'#0a50e8':(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#000')}
 
+IC.clockI=I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 /* ---------- юридические документы (страницы отдаёт сервер: /forum/legal/…) ---------- */
 const LEGAL=[['terms','Пользовательское соглашение','Правила использования BAZAR'],['privacy','Политика конфиденциальности','Какие данные мы собираем и зачем'],['consent','Согласие на обработку персональных данных','Что вы разрешаете при регистрации'],['rules','Правила сообщества','Что можно и нельзя'],['cookies','Cookie и локальное хранилище','Что хранится на устройстве'],['premium','Условия BAZAR Premium','Возможности, оплата, возврат'],['copyright','Авторские права и жалобы','Как сообщить о нарушении']];
 const legalUrl=k=>`${BASE}/forum/legal${k?'/'+k:''}`;
@@ -1722,9 +1734,33 @@ async function viewLogin(el){
 
 /* ---------- альбом: фото и видео в посте ---------- */
 const ALB=new Map(),VID_INLINE=6*1024*1024;
+/* ----- обложка видео ----- */
+const blobJpg=(cv,q=.84)=>new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',q));
+function drawScaled(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);return cv}
+/* кадр из видео (url — blob:). at — секунда; без неё берём ~10% длины, чтобы не попасть на чёрный первый кадр */
+function vidFrame(url,at){return new Promise(res=>{const v=document.createElement('video');let done=0;const fin=b=>{if(done)return;done=1;clearTimeout(tm);try{v.removeAttribute('src');v.load()}catch(e){}res(b)},tm=setTimeout(()=>fin(null),9000);
+  v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+  v.onloadedmetadata=()=>{const d=v.duration||0;v.currentTime=at!=null?Math.min(at,Math.max(0,d-.05)):(d>0?Math.min(1.2,d*.1):0.1)};
+  v.onseeked=()=>{try{if(!v.videoWidth)return fin(null);blobJpg(drawScaled(v,v.videoWidth,v.videoHeight,960)).then(fin)}catch(e){fin(null)}};
+  v.onerror=()=>fin(null);v.src=url})}
+async function vidCoverOf(file){const u=URL.createObjectURL(file);try{return await vidFrame(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),500)}}
+/* своя картинка -> JPEG до 1280 px (сервер принимает обложку до 1,5 МБ) */
+async function imgCover(file){const u=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});let b=await blobJpg(drawScaled(im,im.naturalWidth,im.naturalHeight,1280),.86);if(b&&b.size>1400000)b=await blobJpg(drawScaled(im,im.naturalWidth,im.naturalHeight,900),.78);return b}finally{URL.revokeObjectURL(u)}}
+/* выбор кадра ползунком */
+function pickFrame(file){return new Promise(res=>{const bg=document.createElement('div');bg.className='sheet-bg';const u=URL.createObjectURL(file);
+  bg.innerHTML=`<div class="sheet"><div class="sh-t">Кадр для обложки</div><video class="cvv" src="${u}" muted playsinline preload="auto"></video><input class="cvr" type="range" min="0" max="1000" value="0" aria-label="Положение кадра"><div class="rps-b"><button class="btn ghost" type="button" data-a="x">Отмена</button><button class="btn" type="button" data-a="ok">Выбрать</button></div></div>`;
+  const v=bg.querySelector('video'),r=bg.querySelector('.cvr');let d=0;
+  const close=b=>{bg.remove();URL.revokeObjectURL(u);res(b)};
+  v.onloadedmetadata=()=>{d=v.duration||0;if(d)v.currentTime=Math.min(1.2,d*.1);r.value=d?Math.round(Math.min(1.2,d*.1)/d*1000):0};
+  r.oninput=()=>{if(d)v.currentTime=d*r.value/1000};
+  bg.onclick=async e=>{const a=e.target.closest('[data-a]');if(e.target===bg||(a&&a.dataset.a==='x'))return close(null);
+    if(a&&a.dataset.a==='ok'){if(!v.videoWidth)return close(null);close(await blobJpg(drawScaled(v,v.videoWidth,v.videoHeight,960)))}};
+  document.body.appendChild(bg)})}
+const coverMenu=(canFrame,has)=>sheet([...(canFrame?[{t:'Выбрать кадр из видео',k:'f'}]:[]),{t:'Загрузить свою обложку',k:'u'},...(has?[{t:'Вернуть автоматическую',k:'a'}]:[]),{t:'Отмена',k:'n'}]).then(c=>c&&c.k!=='n'?c.k:null);
 const mediaOf=p=>p.media&&p.media.length?p.media:(p.imgs||[]).map(id=>({id,k:'image',size:0}));
 function tileHtml(p,m,j,more){const u='/forum/api/img/'+m.id;
-  if(m.k==='video'){const big=m.size>VID_INLINE;return `<div class="mt vid" data-alb="${p.id}" data-i="${j}"><video muted playsinline preload="metadata"${big?'':` data-bsrc="${u}"`}></video><span class="mp">${IC.play}</span>${big?`<span class="mvs">${fsize(m.size)}</span>`:''}${more?`<span class="mmore">+${more}</span>`:''}</div>`}
+  if(m.k==='video'){const big=m.size>VID_INLINE,pic=m.p?`<img data-bsrc="/forum/api/poster/${m.id}?v=${m.p}" alt="">`:big?'<div class="vph"></div>':`<video muted playsinline preload="metadata" data-bsrc="${u}"></video>`;
+    return `<div class="mt vid" data-alb="${p.id}" data-i="${j}">${pic}<span class="mp">${IC.play}</span>${big?`<span class="mvs">${fsize(m.size)}</span>`:''}${more?`<span class="mmore">+${more}</span>`:''}</div>`}
   return `<div class="mt" data-alb="${p.id}" data-i="${j}"><img data-bsrc="${u}" alt="">${more?`<span class="mmore">+${more}</span>`:''}</div>`}
 function albumHtml(p,full){const m=mediaOf(p),n=m.length;if(!n)return '';ALB.set(p.id,m);
   const cap=full?10:4,shown=m.slice(0,cap),extra=n-shown.length;
@@ -1744,7 +1780,7 @@ function postCard(p,full){
   const body=p.body?`<div class="pb ${!full&&p.body.length>380?'clamp':''}">${fmt(p.body)}</div>${!full&&p.body.length>380?'<span class="more">Читать далее</span>':''}`:'';
   const imgs=albumHtml(p,full);
   return `<article class="post ${full?'full':''}" data-id="${p.id}">
-    <div class="ph">${full?`<button class="ib" onclick="history.back()" style="margin-left:-8px">${IC.back}</button>`:''}${av(p.user,full?'s':'m')}<div class="pn"><b data-href="#/u/${p.user.id}">${esc(p.user.name)}${tags(p.user.sb)}</b><small>${ago(p.ts)}${p.edited?' · изменено':''}${p.board?` · <a href="#/b/${p.board.id}">${esc(p.board.name)}</a>`:''}</small></div>${p.pinned?'<span class="tag pin">ЗАКРЕП</span>':''}${full&&!p.mine?'<span id="fbtn"></span>':''}<button class="ib" data-act="menu" style="width:36px;height:36px;color:#a8a8a8">${IC.more}</button></div>
+    <div class="ph">${full?`<button class="ib" onclick="history.back()" style="margin-left:-8px">${IC.back}</button>`:''}${av(p.user,full?'s':'m')}<div class="pn"><b data-href="#/u/${p.user.id}">${esc(p.user.name)}${tags(p.user.sb)}</b><small>${ago(p.ts)}${p.edited?' · изменено':''}${p.board?` · <a href="#/b/${p.board.id}">${esc(p.board.name)}</a>`:''}</small></div>${p.pinned?'<span class="tag pin">ЗАКРЕП</span>':''}${p.ppin?'<span class="tag ppin">📌 В ПРОФИЛЕ</span>':''}${full&&!p.mine?'<span id="fbtn"></span>':''}<button class="ib" data-act="menu" style="width:36px;height:36px;color:#a8a8a8">${IC.more}</button></div>
     ${p.title?`<div class="pt" data-href="#/p/${p.id}">${esc(p.title)}</div>`:''}
     <div ${full?'':`data-href="#/p/${p.id}"`}>${body}</div>${imgs}${filesHtml(p)}
     <div class="acts"><button class="act ${p.liked?'on':''}" data-act="like">${IC.heart}<span>${num(p.likes)}</span></button><button class="act" data-href="#/p/${p.id}">${IC.comment}<span>${num(p.comments)}</span></button>${p.mine?'':`<button class="act" data-act="dm" aria-label="Ответить автору в личку">${IC.dm}</button>`}<span class="sp"></span><button class="act sv ${p.saved?'on':''}" data-act="save">${IC.mark}</button></div></article>`}
@@ -1862,12 +1898,14 @@ document.addEventListener('click',async e=>{
         if(!p.mine)items.push({t:'Ответить автору в личку',k:'dm',ic:'dm'});
         if(p.can_edit)items.push({t:'Редактировать',k:'edit'});
         if(S.me.staff)items.push({t:p.pinned?'Открепить':'Закрепить',k:'pin'});
+        if(p.mine)items.push({t:p.ppin?'Открепить от профиля':'Закрепить в профиле ✦',k:'ppin'});
         if(!p.mine)items.push({t:'Пожаловаться',k:'rep'});
         if(p.can_edit)items.push({t:'Удалить',k:'del',bad:true});
         const c=await sheet(items);if(!c)return;
         if(c.k==='dm')replyToPost(p);
         else if(c.k==='edit')location.hash='#/edit/'+id;
         else if(c.k==='pin'){await post_('/post/pin',{id,pin:!p.pinned});toast('Готово');render()}
+        else if(c.k==='ppin'){await post_('/premium/pin',{post_id:p.ppin?0:id});toast(p.ppin?'Откреплено от профиля':'Закреплено в вашем профиле');render()}
         else if(c.k==='rep'){const r=prompt('Причина жалобы');if(r!==null){await post_('/report',{kind:'p',id,reason:r});toast('Жалоба отправлена')}}
         else if(c.k==='del'&&await confirmBox('Удалить пост?')){await post_('/post/delete',{id});toast('Удалено');if(location.hash.startsWith('#/p/'))location.hash='#/';else render()}}
     }catch(x){toast(x.message,1)}return}
@@ -1925,10 +1963,20 @@ async function viewCompose(el,boardId,editId){
   ${ed?'':`<label class="lbl">Раздел</label><div class="pick glass" id="pBoard"><span class="gi"></span><span></span>${IC.chev}</div>`}
   <label class="lbl">Заголовок (необязательно)</label><input class="inp" id="pTitle" maxlength="120" placeholder="Введите заголовок…" value="${esc(ed?ed.title:'')}">
   <label class="lbl">Текст</label><textarea class="inp" id="pBody" maxlength="8000" placeholder="Напишите сообщение…">${esc(ed?sp0.text:'')}</textarea>
-  <div class="tools" id="pTools"><button class="ib" id="tImg" type="button" aria-label="Фото и видео">${IC.img}</button><button class="ib" id="tFile" type="button" aria-label="Прикрепить файл">${IC.clip}</button><button class="ib" id="tWave" type="button" aria-label="Трек из BAZAR WAVE">${IC.music||'♪'}</button><button class="ib" id="tEmo" type="button" aria-label="Эмодзи и стикеры">${IC.smile}</button><button class="ib" id="tAt" type="button">${IC.at}</button></div>
-  <div id="pAtt"></div>
+  <div class="tools" id="pTools"><button class="ib" id="tImg" type="button" aria-label="Фото и видео">${IC.img}</button><button class="ib" id="tFile" type="button" aria-label="Прикрепить файл">${IC.clip}</button><button class="ib" id="tWave" type="button" aria-label="Трек из BAZAR WAVE">${IC.music||'♪'}</button><button class="ib" id="tEmo" type="button" aria-label="Эмодзи и стикеры">${IC.smile}</button><button class="ib" id="tAt" type="button">${IC.at}</button>${ed?'':`<button class="ib" id="tSched" type="button" aria-label="Отложить публикацию">${IC.clockI}</button>`}</div>
+  <div id="schedBox"></div><div id="pAtt"></div>
   <div class="thumbs" id="thumbs"></div><div class="mhint" id="mHint" hidden>Нажмите на фото или видео, чтобы нарисовать, обрезать кадр или длину</div><button class="addph glass" id="pAdd" type="button">${IC.camera}Фото и видео (до 10)</button></div>`;
   const body=$('#pBody',el);
+  let schedAt='';
+  const tS=$('#tSched',el),paintS=()=>{const bx=$('#schedBox',el);if(!bx)return;const sb=$('#pub',el);
+    if(!schedAt){bx.innerHTML='';if(sb&&!ed)sb.textContent='Опубликовать';if(tS)tS.classList.remove('on');return}
+    if(tS)tS.classList.add('on');if(sb)sb.textContent='Запланировать';
+    bx.innerHTML=`<div class="sched"><b>Отложенная публикация ✦</b><small>Пост выйдет сам. Увидеть очередь и отменить можно в «Настройки → BAZAR Premium».</small><div class="row2"><input class="inp" id="schedIn" type="datetime-local" value="${esc(schedAt)}"><button class="btn ghost" id="schedX" type="button">Убрать</button></div></div>`;
+    $('#schedIn',el).onchange=e=>{schedAt=e.target.value;if(!schedAt)paintS()};$('#schedX',el).onclick=()=>{schedAt='';paintS()}};
+  if(tS)tS.onclick=()=>{if(!prem){toast('Отложенные посты — функция BAZAR Premium ✦',1);return}
+    if(schedAt){schedAt='';paintS();return}
+    const d=new Date(Date.now()+3600e3);d.setMinutes(0,0,0);const z=n=>String(n).padStart(2,'0');
+    schedAt=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:00`;paintS()};
   const pb=$('#pBoard',el);const paintB=()=>{if(!pb)return;const b=curB();pb.children[0].innerHTML=bIcon(b);pb.children[1].textContent=b.name};
   if(pb){paintB();pb.onclick=async()=>{const c=await sheet(avail.map(b=>({t:esc(b.emoji)+' '+esc(b.name),k:b.id})));if(c){cur=c.k;paintB()}}}
   const ins=t=>{const s=body.selectionStart||body.value.length;body.setRangeText(t,s,body.selectionEnd||s,'end');body.focus()};
@@ -1950,41 +1998,53 @@ async function viewCompose(el,boardId,editId){
   $('#tAt',el).onclick=()=>ins('@');
   /* альбом: фото и видео, редактор (KE) — как в чате; при правке поста можно убрать старые и добавить новые */
   const old=ed?mediaOf(ed).slice():[],rm=new Set();let busy=false;
-  const MEDIA_MAX=10,VID_LIM=20*1048576,IMG_LIM=4*1048576,TOT_LIM=40*1048576;
+  const MEDIA_MAX=10,VID_LIM=(prem?60:20)*1048576,IMG_LIM=4*1048576,TOT_LIM=(prem?120:40)*1048576,coverOld=new Map();
   const keptOld=()=>old.filter(m=>!rm.has(m.id)),total=()=>keptOld().length+files.length;
   const url=f=>f._u||(f._u=URL.createObjectURL(f));
   const draw=()=>{const t=$('#thumbs',el);if(!t)return;
-    const o=keptOld().map(m=>`<div class="old">${m.k==='video'?`<span class="tvbig"><span>${IC.video}${fsize(m.size)}</span></span>`:`<img data-bsrc="/forum/api/img/${m.id}" alt="">`}<button type="button" data-ro="${m.id}" aria-label="Убрать">✕</button></div>`);
+    const o=keptOld().map(m=>{const co=coverOld.get(m.id);return `<div class="old">${m.k==='video'?(co?`<img src="${url(co)}" alt=""><span class="tv">${IC.play}</span>`:m.p?`<img data-bsrc="/forum/api/poster/${m.id}?v=${m.p}" alt=""><span class="tv">${IC.play}</span>`:`<span class="tvbig"><span>${IC.video}${fsize(m.size)}</span></span>`)+`<i class="cv-b" data-cvo="${m.id}">Обложка</i>`:`<img data-bsrc="/forum/api/img/${m.id}" alt="">`}<button type="button" data-ro="${m.id}" aria-label="Убрать">✕</button></div>`});
     const n=files.map((f,i)=>{const k=kindOf(f),e_=canEdit(f),big=k==='video'&&f.size>VID_LIM;
-      return `<div class="${e_?'ed':''}" data-i="${i}">${k==='video'?`<video src="${url(f)}#t=0.1" muted playsinline preload="metadata"></video><span class="tv">${IC.play}</span>`:`<img src="${url(f)}" alt="">`}${e_?`<i class="sx-pe${big?' big':''}">${big?fsize(f.size):(f._ed?'изм.':IC.pencil)}</i>`:''}<button type="button" data-rm="${i}" aria-label="Убрать">✕</button></div>`});
+      return `<div class="${e_?'ed':''}" data-i="${i}">${k==='video'?(f._cover?`<img src="${url(f._cover)}" alt="">`:`<video src="${url(f)}#t=0.1" muted playsinline preload="metadata"></video>`)+`<span class="tv">${IC.play}</span><i class="cv-b" data-cv="${i}">${f._cvc?'Своя':'Обложка'}</i>`:`<img src="${url(f)}" alt="">`}${e_?`<i class="sx-pe${big?' big':''}">${big?fsize(f.size):(f._ed?'изм.':IC.pencil)}</i>`:''}<button type="button" data-rm="${i}" aria-label="Убрать">✕</button></div>`});
     t.innerHTML=o.concat(n).join('');$('#mHint',el).hidden=!files.some(canEdit);$('#pAdd',el).disabled=total()>=MEDIA_MAX};
   $('#thumbs',el).onclick=async e=>{if(busy)return;
-    const ro=e.target.closest('[data-ro]');if(ro){rm.add(+ro.dataset.ro);draw();return}
+    const ro=e.target.closest('[data-ro]');if(ro){rm.add(+ro.dataset.ro);coverOld.delete(+ro.dataset.ro);draw();return}
+    const cvo=e.target.closest('[data-cvo]');if(cvo){const id=+cvo.dataset.cvo,k=await coverMenu(false,coverOld.has(id));
+      if(k==='u'){const f=(await new Promise(r=>pickFiles('image/*',r)))[0];if(f){busy=true;try{const b=await imgCover(f);if(b)coverOld.set(id,b);else toast('Не удалось прочитать картинку',1)}catch(x){toast('Не удалось прочитать картинку',1)}busy=false}}
+      else if(k==='a')coverOld.delete(id);draw();return}
+    const cv=e.target.closest('[data-cv]');if(cv){const f=files[+cv.dataset.cv];if(!f)return;const k=await coverMenu(true,!!f._cvc);
+      if(k==='f'){const b=await pickFrame(f);if(b){f._cover=b;f._cvc=1}}
+      else if(k==='u'){const g=(await new Promise(r=>pickFiles('image/*',r)))[0];if(g){busy=true;try{const b=await imgCover(g);if(b){f._cover=b;f._cvc=1}else toast('Не удалось прочитать картинку',1)}catch(x){toast('Не удалось прочитать картинку',1)}busy=false}}
+      else if(k==='a'){f._cvc=0;f._cover=await vidCoverOf(f)}
+      draw();return}
     const x=e.target.closest('[data-rm]');if(x){const f=files.splice(+x.dataset.rm,1)[0];if(f&&f._u)URL.revokeObjectURL(f._u);draw();return}
     const t=e.target.closest('div.ed');if(!t)return;const i=+t.dataset.i,f=files[i];
-    const r=await KE.edit(f,{limit:VID_LIM});if(r&&r.file&&files[i]===f){if(r.changed)r.file._ed=1;if(f._u&&r.file!==f)URL.revokeObjectURL(f._u);files[i]=r.file;draw()}};
+    const r=await KE.edit(f,{limit:VID_LIM});if(r&&r.file&&files[i]===f){if(r.changed)r.file._ed=1;if(f._u&&r.file!==f)URL.revokeObjectURL(f._u);files[i]=r.file;
+      if(r.file!==f&&kindOf(r.file)==='video'){r.file._cover=null;vidCoverOf(r.file).then(b=>{r.file._cover=b;draw()})}draw()}};
   const addFiles=async fs=>{
     for(const f of fs){if(total()>=MEDIA_MAX){toast('В посте не больше '+MEDIA_MAX+' фото и видео');break}
       const k=kindOf(f);if(k==='file'){toast('«'+f.name+'» — нужно фото или видео',1);continue}
       if(!f.size){toast('Файл «'+f.name+'» пустой',1);continue}
       if(k==='image'){if(/gif/i.test((f.type||'')+(f.name||''))&&f.size>IMG_LIM){toast('GIF «'+f.name+'» больше 4 МБ',1);continue}files.push(await compress(f))}
-      else files.push(f)}
+      else{files.push(f);if(k==='video')vidCoverOf(f).then(b=>{if(!f._cvc){f._cover=b;draw()}})}}     // обложка из кадра — сама, можно заменить
     draw()};
   const pick=()=>pickFiles('image/*,video/mp4,video/webm,video/quicktime',addFiles);
   $('#pAdd',el).onclick=pick;$('#tImg',el).onclick=pick;draw();
   $('#pub',el).onclick=async()=>{const b=$('#pub',el);
-    if(files.some(f=>kindOf(f)==='video'&&f.size>VID_LIM)){toast('Видео больше 20 МБ — нажмите на него и обрежьте длину или кадр',1);return}
+    if(files.some(f=>kindOf(f)==='video'&&f.size>VID_LIM)){toast('Видео больше '+(VID_LIM/1048576)+' МБ — нажмите на него и обрежьте длину или кадр'+(prem?'':' (у Premium — до 60 МБ)'),1);return}
     if(files.some(f=>kindOf(f)==='image'&&f.size>IMG_LIM)){toast('Фото больше 4 МБ — откройте его в редакторе и уменьшите',1);return}
-    if(keptOld().reduce((a,m)=>a+(m.size||0),0)+files.reduce((a,f)=>a+f.size,0)>TOT_LIM){toast('Все вложения поста вместе — не больше 40 МБ',1);return}
+    if(keptOld().reduce((a,m)=>a+(m.size||0),0)+files.reduce((a,f)=>a+f.size,0)>TOT_LIM){toast('Все вложения поста вместе — не больше '+(TOT_LIM/1048576)+' МБ',1);return}
     busy=true;b.disabled=true;const lbl=b.textContent;if(files.length||docs.length)b.textContent='Загрузка…';
     try{
       const tt=$('#pTitle',el).value;KB.close();
       const full=[body.value.trim(),...waves,...stks.map(i=>'[[stk:'+i+']]')].filter(Boolean).join('\n');
       if(ed){
-        if(files.length||rm.size||docs.length||rmDocs.size){const f=new FormData();f.append('id',ed.id);f.append('title',tt);f.append('body',full);f.append('remove',[...rm].join(','));f.append('remove_files',[...rmDocs].join(','));files.forEach(x=>f.append('img',x,x.name||'p.jpg'));docs.forEach(x=>f.append('file',x,x.name||'file'));await api('/post/edit',{method:'POST',form:f})}
+        if(files.length||rm.size||docs.length||rmDocs.size||coverOld.size){const f=new FormData();f.append('id',ed.id);f.append('title',tt);f.append('body',full);f.append('remove',[...rm].join(','));f.append('remove_files',[...rmDocs].join(','));files.forEach((x,i)=>{f.append('img',x,x.name||'p.jpg');if(x._cover)f.append('cover_'+i,x._cover,'c.jpg')});coverOld.forEach((b,id)=>f.append('cover_old_'+id,b,'c.jpg'));docs.forEach(x=>f.append('file',x,x.name||'file'));await api('/post/edit',{method:'POST',form:f})}
         else await post_('/post/edit',{id:ed.id,title:tt,body:full});
         location.hash='#/p/'+ed.id}
-      else{const f=new FormData();f.append('board_id',cur);f.append('title',tt);f.append('body',full);files.forEach(x=>f.append('img',x,x.name||'p.jpg'));docs.forEach(x=>f.append('file',x,x.name||'file'));const r=await api('/post',{method:'POST',form:f});location.hash='#/p/'+r.id}
+      else{const f=new FormData();f.append('board_id',cur);f.append('title',tt);f.append('body',full);files.forEach((x,i)=>{f.append('img',x,x.name||'p.jpg');if(x._cover)f.append('cover_'+i,x._cover,'c.jpg')});docs.forEach(x=>f.append('file',x,x.name||'file'));
+        if(schedAt)f.append('publish_at',new Date(schedAt).toISOString());
+        const r=await api('/post',{method:'POST',form:f});
+        if(r.scheduled){toast('Пост выйдет '+new Date(r.at*1000).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}));location.hash='#/premium'}else location.hash='#/p/'+r.id}
     }catch(e){toast(e.message,1);b.disabled=false;b.textContent=lbl;busy=false}}}
 
 /* ---------- профиль ---------- */
@@ -1998,7 +2058,7 @@ const REP_REASONS=['Мошенничество','Спам или реклама'
 const USER_CATS=['Скам / обман','Не выполнил условия','Выдаёт себя за другого','Спам / реклама','Оскорбления','Другое'];
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m>1&&m<5?b:m===1?a:c};
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Скопировано')}catch(e){prompt('Скопируйте',t)}}
-function profileTheme(pt){const p=PALS[LEGACY[pt]||pt];if(!p)return;const r=document.documentElement;r.style.setProperty('--acc',p.acc);const m=p.acc.match(/\w\w/g).map(x=>parseInt(x,16));r.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const t=ls.get('theme')||'dark';r.dataset.theme=p.light?'light':(t==='light'?'dark':t)}
+function profileTheme(pt){if(['xp','ios'].includes(ls.get('theme')||'dark'))return;const p=PALS[LEGACY[pt]||pt];if(!p)return;const r=document.documentElement;r.style.setProperty('--acc',p.acc);const m=p.acc.match(/\w\w/g).map(x=>parseInt(x,16));r.style.setProperty('--acc-soft',`rgba(${m[0]},${m[1]},${m[2]},.16)`);const t=ls.get('theme')||'dark';r.dataset.theme=p.light?'light':(t==='light'?'dark':t)}
 async function refreshMe(){try{S.me=(await api('/me')).me}catch(e){}}
 
 /* окно жалобы: причина, комментарий, скриншоты */
@@ -2123,7 +2183,7 @@ async function viewEditProfile(el){
   <label class="lbl">Тема вашего профиля</label><p style="color:var(--dim);font-size:0.8125rem;margin:-4px 2px 10px">В какой теме люди увидят ваш профиль — независимо от их настроек.</p>
   <div class="tchips" id="ptc"></div>
   <label class="lbl">Акцентный цвет</label><div class="pal" id="acPal">${PAL.map(c=>`<i style="background:${c}" class="${c.toLowerCase()===ac.toLowerCase()?'on':''}" data-ac="${c}"></i>`).join('')}<input type="color" id="acCol" value="${/^#[0-9a-f]{6}$/i.test(ac)?ac:'#ffffff'}" aria-label="Свой цвет"></div>
-  <label class="lbl">Оформление интерфейса</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
+  <label class="lbl">Оформление интерфейса</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая'],['xp','Мессенджер 00-х'],['ios','iOS']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
   <div style="margin-top:22px;display:flex;flex-direction:column;gap:10px">${x.can_badge?'<button class="btn ghost" id="myB">Значки рядом с ником</button>':''}<button class="btn ghost" data-href="#/notif-set">${IC.bell}Уведомления</button><button class="btn ghost" data-href="#/blocks">${IC.ban}Чёрный список</button></div></div>`;
   api('/pmusic?id='+S.me.id).then(r=>{const b=$('#pmEd',el);if(b)MU.profile(b,r,{own:true,edit:true})}).catch(()=>{});
   const paintPT=()=>{$('#ptc',el).innerHTML=`<button class="tchip ${pt?'':'on'}" data-p=""><span style="background:linear-gradient(135deg,#08040f 50%,#eceafc 50%)"></span>Как у зрителя</button>`+Object.keys(PALS).map(k=>`<button class="tchip ${pt===k?'on':''}" data-p="${k}"><span style="background:${PALS[k].acc}"></span>${PALS[k].n}</button>`).join('')};paintPT();
@@ -2218,7 +2278,7 @@ function attBubble(m,tk){
   if(f.kind==='image'){const im=f.local?`src="${esc(f.local)}"`:(f.prev||u)?`data-bsrc="${esc(f.prev||u)}"`:'';     // local — превью прямо с устройства, без ожидания сервера
     return `<div class="msg mm${me}"><div class="mi${f.gif?' gif':''}"${ga('image')}><img ${im} alt="">${f.gif?'<span class="gifb">GIF</span>':''}</div>${cap}<small>${tk}</small></div>`}
   if(f.kind==='video'){const vs=f.local?`src="${esc(f.local)}#t=0.1"`:(u&&f.size<=6291456?`data-bsrc="${esc(u)}"`:'');
-    return `<div class="msg mm${me}"><div class="mi"${ga('video')}><video muted playsinline preload="metadata" ${vs}></video><span class="mplay">${IC.play}</span>${f.size>6291456?`<span class="mvs">${fsize(f.size)}</span>`:''}</div>${cap}<small>${tk}</small></div>`}
+    return `<div class="msg mm${me}"><div class="mi"${ga('video')}><video muted playsinline preload="metadata" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" ${vs}></video><span class="mplay">${IC.play}</span>${f.size>6291456?`<span class="mvs">${fsize(f.size)}</span>`:''}</div>${cap}<small>${tk}</small></div>`}
   return `<div class="msg mf-b${me}"><button class="mf" type="button"${u?` data-dl="${esc(u)}" data-n="${esc(f.name)}"`:''}><span class="mf-i">${IC.file}</span><span class="mf-t"><b>${esc(f.name)}</b><span>${fsize(f.size)}</span></span></button>${cap}<small>${tk}</small></div>`}
 /* просмотрщик: фото и видео чата одной лентой, свайп / стрелки / Esc */
 function openGal(log,startEl){
@@ -2686,6 +2746,8 @@ async function viewChat(el,peer,G){
 {{inc:kbd/kbd.js}}
 {{inc:attach/attach.js}}
 {{inc:secret/secret.js}}
+{{inc:xp/xp.js}}
+{{inc:ios/ios.js}}
 
 /* ---------- поиск ---------- */
 async function viewSearch(el,q){
@@ -2738,13 +2800,16 @@ async function viewPrivacy(el){
 function viewSettings(el){
   const th=ls.get('theme')||'dark',ac=ls.get('acc')||getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
   el.innerHTML=`${head('Настройки')}<div style="padding:0 16px">
-  <label class="lbl">Тема</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
+  <label class="lbl">Тема</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[['dark','Тёмная'],['amoled','AMOLED'],['light','Светлая'],['xp','Мессенджер 00-х'],['ios','iOS']].map(([k,n])=>`<button class="tab ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div>
+  ${XP.panel(th)}
+  ${IOS.panel(th)}
   <label class="lbl">Акцентный цвет</label><div class="pal">${PAL.map(c=>`<i style="background:${c}" class="${c.toLowerCase()===ac.toLowerCase()?'on':''}" data-ac="${c}"></i>`).join('')}</div>
   <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px"><button class="btn ghost" data-href="#/edit-profile">${sm('pencil',19)}Редактировать профиль</button><button class="btn ghost" id="csAll">${CS.icon}Оформление чатов</button><button class="btn ghost" data-href="#/stickers">${sm('smile',19)}Стикеры и эмодзи</button><button class="btn ghost" data-href="#/gfind">${sm('users',19)}Группы и каналы</button><button class="btn ghost" data-href="#/premium">${sm('star',19)}BAZAR Premium</button><button class="btn ghost" data-href="#/privacy">${sm('ban',19)}Конфиденциальность</button><button class="btn ghost" data-href="#/blocks">${sm('ban',19)}Чёрный список</button><button class="btn ghost" data-href="#/c/-777">${sm('chat',19)}Поддержка</button><button class="btn ghost" data-href="#/security">${sm('ban',19)}Вход и безопасность</button><button class="btn ghost" data-href="#/legal">${sm('file',19)}Документы и политики</button><button class="btn bad" id="out">Выйти из аккаунта</button></div>
   <p style="color:var(--dim);font-size:0.75rem;margin-top:22px;line-height:1.7">${legalA('terms','Соглашение')} · ${legalA('privacy','Конфиденциальность')} · ${legalA('rules','Правила')} · ${legalA('','Все документы')}</p>
   <p style="color:var(--dim);font-size:0.75rem;margin-top:10px">${S.me.biz===false?'BAZAR · обычный аккаунт (логин и пароль).':'BAZAR · бизнес-аккаунт: аккаунты, профили и личные сообщения общие с ботом KMBP EXCHANGE.'}</p></div>`;
   $$('[data-th]',el).forEach(b=>b.onclick=()=>{ls.set('theme',b.dataset.th);applyTheme();viewSettings(el)});
   $$('[data-ac]',el).forEach(b=>b.onclick=()=>{ls.set('acc',b.dataset.ac);applyTheme();viewSettings(el)});
+  XP.bind(el);IOS.bind(el);
   $('#csAll',el).onclick=()=>CS.open({});
   $('#out',el).onclick=async()=>{if(await confirmBox('Выйти из аккаунта?'))logout()}}
 /* ---------- документы ---------- */

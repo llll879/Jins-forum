@@ -94,6 +94,8 @@ CREATE INDEX IF NOT EXISTS forum_posts_user_idx ON forum_posts(user_id);
 CREATE INDEX IF NOT EXISTS forum_posts_board_idx ON forum_posts(board_id);
 CREATE TABLE IF NOT EXISTS forum_images(id SERIAL PRIMARY KEY, post_id INT NOT NULL REFERENCES forum_posts(id) ON DELETE CASCADE, data BYTEA NOT NULL, mime TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS forum_images_post_idx ON forum_images(post_id);
+ALTER TABLE forum_images ADD COLUMN IF NOT EXISTS poster BYTEA;
+ALTER TABLE forum_images ADD COLUMN IF NOT EXISTS poster_mime TEXT;
 CREATE TABLE IF NOT EXISTS forum_comments(
     id SERIAL PRIMARY KEY, post_id INT NOT NULL REFERENCES forum_posts(id) ON DELETE CASCADE, user_id BIGINT NOT NULL, parent_id INT,
     body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), deleted BOOLEAN NOT NULL DEFAULT FALSE);
@@ -136,7 +138,9 @@ SEED_BOARDS = [("Новости", "📰", 1, True), ("Общий", "💬", 2, Fa
 TITLE_MAX, BODY_MAX, COMMENT_MAX, BIO_MAX, IMG_MAX = 120, 8000, 2000, 500, 4 * 1024 * 1024
 # Медиа в постах: альбом до MEDIA_COUNT файлов (фото + видео), видео до VID_MAX, всего на пост до MEDIA_TOTAL
 MEDIA_COUNT, VID_MAX, MEDIA_TOTAL = 10, 20 * 1024 * 1024, 40 * 1024 * 1024
-POST_BODY_MAX = MEDIA_TOTAL + int(os.getenv("POST_FILES_TOTAL_MB", "100")) * 2 * 1024 * 1024 + 4 * 1024 * 1024   # тело запроса поста: медиа + файлы (у Premium ×2)
+POSTER_MAX = 1536 * 1024               # обложка видео: готовый JPEG/PNG/WebP (клиент сам уменьшает до ~1280 px)
+PREM_MEDIA_X = 3                       # у Premium видео до 60 МБ, все вложения поста до 120 МБ
+POST_BODY_MAX = MEDIA_TOTAL * PREM_MEDIA_X + 2 * POSTER_MAX * MEDIA_COUNT + int(os.getenv("POST_FILES_TOTAL_MB", "100")) * 2 * 1024 * 1024 + 4 * 1024 * 1024   # тело запроса поста: медиа + файлы (у Premium ×2)
 _VIDEO_BAD_BRANDS = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis")
 IMG_MIMES = ("image/jpeg", "image/png", "image/webp", "image/gif")
 _seen_views = {}
@@ -739,6 +743,15 @@ async def a_img(request):
     return _ranged(request, bytes(r["data"]), r["mime"], {"Cache-Control": "public, max-age=31536000, immutable"})
 
 
+async def a_poster(request):
+    """Обложка видео в посте (картинка). Адрес содержит ?v=<размер> — при смене обложки он меняется, поэтому кэш вечный."""
+    r = await P().fetchrow("SELECT poster,poster_mime FROM forum_images WHERE id=$1 AND poster IS NOT NULL", to_int(request.match_info.get("iid")))
+    if not r:
+        raise web.HTTPNotFound()
+    return web.Response(body=bytes(r["poster"]), content_type=r["poster_mime"] or "image/jpeg",
+                        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
+
+
 @api
 async def a_user(request):
     me = request["fuid"]
@@ -966,17 +979,19 @@ async def posts_json(rows, viewer, staff=False):
     boards = {b["id"]: b for b in await P().fetch("SELECT id,name,emoji FROM forum_boards")}
     media = {}
     if rows:
-        for m in await P().fetch("SELECT id,post_id,mime,octet_length(data) sz FROM forum_images WHERE post_id=ANY($1::int[]) ORDER BY id", [r["id"] for r in rows]):
-            media.setdefault(m["post_id"], []).append({"id": m["id"], "k": "video" if m["mime"].startswith("video/") else "image", "size": m["sz"]})
+        for m in await P().fetch("SELECT id,post_id,mime,octet_length(data) sz,coalesce(octet_length(poster),0) pv FROM forum_images WHERE post_id=ANY($1::int[]) ORDER BY id", [r["id"] for r in rows]):
+            media.setdefault(m["post_id"], []).append({"id": m["id"], "k": "video" if m["mime"].startswith("video/") else "image", "size": m["sz"], "p": m["pv"]})
     import forum_wave
     files = await forum_wave.files_of([r["id"] for r in rows])
+    import forum_prem
+    ppin = await forum_prem.pinned_of([r["id"] for r in rows])
     out = []
     for r in rows:
         b = boards.get(r["board_id"])
         out.append({"id": r["id"], "user": um.get(r["user_id"]) or ghost(r["user_id"]), "board": ({"id": b["id"], "name": b["name"], "emoji": b["emoji"]} if b else None),
                     "title": r["title"], "body": r["body"], "ts": r["created_at"].timestamp(), "edited": r["edited_at"] is not None, "pinned": r["pinned"],
                     "views": r["views"], "likes": r["likes"], "comments": r["comments"], "liked": r["liked"], "saved": r["saved"],
-                    "imgs": list(r["imgs"] or []), "media": media.get(r["id"], []), "files": files.get(r["id"], []), "mine": r["user_id"] == viewer, "can_edit": r["user_id"] == viewer or staff})
+                    "imgs": list(r["imgs"] or []), "media": media.get(r["id"], []), "files": files.get(r["id"], []), "ppin": r["id"] in ppin, "mine": r["user_id"] == viewer, "can_edit": r["user_id"] == viewer or staff})
     return out
 
 
@@ -1000,6 +1015,8 @@ async def a_feed(request):
     if user:
         add("p.user_id=?", user)
     order = "p.pinned DESC, p.id DESC" if (board or tab == "all") and not user else "p.id DESC"
+    if user and not board and tab == "all":
+        order = "(p.id IN (SELECT post_id FROM forum_profile_pin WHERE user_id=p.user_id)) DESC, p.id DESC"   # закреплён в профиле (Premium)
     if tab == "follow":
         where.append("p.user_id IN (SELECT followee_id FROM forum_follows WHERE follower_id=$1)")
     elif tab == "saved":
@@ -1053,10 +1070,27 @@ def _sniff_media(data, mime):
     return None
 
 
-async def _images_from_form(form, already=0, already_bytes=0):
-    """Файлы поста (поле img): фото и видео. already / already_bytes — сколько медиа уже есть у поста (при правке)."""
+def _poster_of(form, key):
+    """Обложка видео из поля формы (JPEG/PNG/WebP до POSTER_MAX). Негодную молча игнорируем — пост от этого не должен падать."""
+    f = form.get(key)
+    if not hasattr(f, "file"):
+        return None, None
+    data = f.file.read(POSTER_MAX + 1)
+    if not data or len(data) > POSTER_MAX:
+        return None, None
+    k = _sniff_media(data, getattr(f, "content_type", "") or "")
+    if not k or k[1] or k[0] == "image/gif":
+        return None, None
+    return data, k[0]
+
+
+async def _images_from_form(form, already=0, already_bytes=0, prem=False):
+    """Файлы поста (поле img): фото и видео. already / already_bytes — сколько медиа уже есть у поста (при правке).
+    Обложка видео — поле cover_<номер файла в img>. -> [(data, mime, poster, poster_mime)]"""
+    k_ = PREM_MEDIA_X if prem else 1
+    vid_max, total_max = VID_MAX * k_, MEDIA_TOTAL * k_
     files, total = [], already_bytes
-    for f in form.getall("img", []):
+    for idx, f in enumerate(form.getall("img", [])):
         if not hasattr(f, "file"):
             continue
         data = f.file.read()
@@ -1064,17 +1098,19 @@ async def _images_from_form(form, already=0, already_bytes=0):
             continue
         kind = _sniff_media(data, getattr(f, "content_type", "") or "")
         if not kind:
-            raise FErr(400, "bad_image", "Фото: JPEG/PNG/WebP/GIF до 4 МБ, видео: MP4/WebM до 20 МБ")
+            raise FErr(400, "bad_image", "Фото: JPEG/PNG/WebP/GIF до 4 МБ, видео: MP4/WebM до %d МБ" % (vid_max // 1048576))
         mime, is_vid = kind
-        if len(data) > (VID_MAX if is_vid else IMG_MAX):
+        if len(data) > (vid_max if is_vid else IMG_MAX):
             raise FErr(400, "bad_video" if is_vid else "bad_image",
-                       "Видео больше 20 МБ — обрежьте длину в редакторе" if is_vid else "Фото больше 4 МБ")
+                       "Видео больше %d МБ — обрежьте длину в редакторе%s" % (vid_max // 1048576, "" if prem else " (у Premium — до %d МБ)" % (VID_MAX * PREM_MEDIA_X // 1048576))
+                       if is_vid else "Фото больше 4 МБ")
         total += len(data)
-        files.append((data, mime))
+        pd, pm = _poster_of(form, f"cover_{idx}") if is_vid else (None, None)
+        files.append((data, mime, pd, pm))
     if len(files) + already > MEDIA_COUNT:
         raise FErr(400, "too_many_images", f"В посте не больше {MEDIA_COUNT} фото и видео")
-    if total > MEDIA_TOTAL:
-        raise FErr(400, "media_too_big", f"Все вложения поста вместе — не больше {MEDIA_TOTAL // 1048576} МБ")
+    if total > total_max:
+        raise FErr(400, "media_too_big", f"Все вложения поста вместе — не больше {total_max // 1048576} МБ")
     return files
 
 
@@ -1087,8 +1123,12 @@ async def a_post_create(request):
     title = str(form.get("title") or "").strip()[:TITLE_MAX]
     body = str(form.get("body") or "").strip()[:BODY_MAX]
     board = to_int(form.get("board_id")) or None
-    files = await _images_from_form(form)
-    import forum_wave
+    import forum_wave, forum_prem
+    when = forum_prem.parse_when(form.get("publish_at"))        # отложенный пост — только Premium
+    if when:
+        await forum_prem.need_premium(me, "Отложенные посты")
+    prem = await forum_wave.is_premium(me)
+    files = await _images_from_form(form, prem=prem)
     docs = await forum_wave.files_from_form(form, uid=me)
     if not body and not files and not docs:
         raise FErr(400, "empty", "Напишите текст или добавьте фото, видео или файл")
@@ -1098,9 +1138,12 @@ async def a_post_create(request):
             raise FErr(400, "bad_board", "Раздел не найден")
         if b["admin_only"] and not await is_staff(me):
             raise FErr(403, "board_locked", "В этот раздел пишут только админы")
+    if when:
+        sid = await forum_prem.schedule_post(me, when, board, title, body, files, docs)
+        return J({"ok": True, "scheduled": True, "sched_id": sid, "at": when.timestamp()})
     pid = await P().fetchval("INSERT INTO forum_posts(user_id,board_id,title,body) VALUES($1,$2,$3,$4) RETURNING id", me, board, title, body)
-    for data, mime in files:
-        await P().execute("INSERT INTO forum_images(post_id,data,mime) VALUES($1,$2,$3)", pid, data, mime)
+    for data, mime, pd, pm in files:
+        await P().execute("INSERT INTO forum_images(post_id,data,mime,poster,poster_mime) VALUES($1,$2,$3,$4,$5)", pid, data, mime, pd, pm)
     await forum_wave.files_save(pid, docs)
     await mentions(f"{title}\n{body}", me, pid)
     return J({"ok": True, "id": pid})
@@ -1132,8 +1175,9 @@ async def a_post_edit(request):
     body = str(d.get("body") or "").strip()[:BODY_MAX]
     # сначала проверяем всё, и только потом удаляем/вставляем — при ошибке пост остаётся как был
     cnt, sz = await P().fetchrow("SELECT count(*)::int, coalesce(sum(octet_length(data)),0)::bigint FROM forum_images WHERE post_id=$1 AND NOT (id=ANY($2::int[]))", pid, remove)
-    files = await _images_from_form(d, cnt, sz) if multipart else []
     import forum_wave
+    prem = await forum_wave.is_premium(me)
+    files = await _images_from_form(d, cnt, sz, prem=prem) if multipart else []
     fc, fsz = await P().fetchrow("SELECT count(*)::int, coalesce(sum(size),0)::bigint FROM forum_files WHERE post_id=$1 AND NOT (id=ANY($2::int[]))", pid, remove_files)
     docs = await forum_wave.files_from_form(d, fc, fsz, uid=me) if multipart else []
     if not body and not files and not cnt and not docs and not fc:
@@ -1144,8 +1188,15 @@ async def a_post_edit(request):
     if remove:
         await P().execute("DELETE FROM forum_images WHERE post_id=$1 AND id=ANY($2::int[])", pid, remove)
     await P().execute("UPDATE forum_posts SET title=$2,body=$3,edited_at=now() WHERE id=$1", pid, title, body)
-    for data, mime in files:
-        await P().execute("INSERT INTO forum_images(post_id,data,mime) VALUES($1,$2,$3)", pid, data, mime)
+    for data, mime, pd, pm in files:
+        await P().execute("INSERT INTO forum_images(post_id,data,mime,poster,poster_mime) VALUES($1,$2,$3,$4,$5)", pid, data, mime, pd, pm)
+    if multipart:                                 # новая обложка для видео, которое уже в посте: поле cover_old_<id медиа>
+        for key in list(d.keys()):
+            if str(key).startswith("cover_old_"):
+                mid = to_int(str(key)[len("cover_old_"):])
+                pd, pm = _poster_of(d, key)
+                if mid and pd:
+                    await P().execute("UPDATE forum_images SET poster=$3,poster_mime=$4 WHERE id=$1 AND post_id=$2 AND mime LIKE 'video/%'", mid, pid, pd, pm)
     return J({"ok": True})
 
 
@@ -3077,6 +3128,7 @@ def install(app, bot_module):
     r.add_get(A + "/avatar/{uid}", a_avatar)
     r.add_get(A + "/banner/{uid}", a_banner)
     r.add_get(A + "/img/{iid}", a_img)
+    r.add_get(A + "/poster/{iid}", a_poster)
     r.add_get(A + "/linkpreview", a_linkpreview)
     r.add_get(A + "/lpimg/{tok}", a_lpimg)
     r.add_get(A + "/resolve", a_resolve)
@@ -3146,6 +3198,8 @@ def install(app, bot_module):
     forum_secret.install(r, A)                 # секретные чаты со сквозным шифрованием (E2E)
     import forum_auth
     forum_auth.install(r, A)                   # способы входа: пароль, почта с кодом, Google
+    import forum_prem
+    forum_prem.install(r, A)                   # Premium: отложенные посты, статистика, закреплённый пост в профиле
     import forum_legal
     forum_legal.install(r, A)                  # публичные страницы документов: политика, соглашение, правила, cookie…
     r.add_post(A + "/support/{act}", a_support_act)
@@ -3182,6 +3236,9 @@ async def start(bot_module):
     import forum_wave, forum_secret
     await bm.pool.execute(forum_wave.DDL)          # WAVE-треки, файлы постов, медиа комментариев, Premium
     await bm.pool.execute(forum_secret.DDL)        # секретные чаты (только шифртекст)
+    import forum_prem
+    await bm.pool.execute(forum_prem.DDL)          # очередь отложенных постов, закреплённый пост профиля
+    forum_prem.start()                             # фон: публикует отложенные посты в назначенное время
     import forum_auth
     await forum_auth.start(bm)                     # почта, Google, колонки forum_login
     import forum_fcm

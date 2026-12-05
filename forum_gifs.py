@@ -189,7 +189,7 @@ def _gif_item(x):
 @api
 async def a_gif_mine(request):
     me = request["fuid"]
-    rows = await P().fetch("SELECT id,w,h FROM forum_gifs WHERE user_id=$1 ORDER BY used_at DESC, id DESC LIMIT $2", me, SAVED_MAX)
+    rows = await P().fetch("SELECT id,w,h FROM forum_gifs WHERE user_id=$1 ORDER BY used_at DESC, id DESC LIMIT $2", me, SAVED_MAX * 3)
     return J({"web": bool(api_key()), "items": [
         {"id": "s%d" % r["id"], "w": r["w"], "h": r["h"], "p": "/forum/api/gifs/img/%d?t=%s" % (r["id"], _sig("gf", r["id"]))} for r in rows]})
 
@@ -255,8 +255,10 @@ async def _save(me, data):
     old = await P().fetchval("UPDATE forum_gifs SET used_at=now() WHERE user_id=$1 AND sha=$2 RETURNING id", me, sha)
     if old:
         return old
-    if await P().fetchval("SELECT count(*) FROM forum_gifs WHERE user_id=$1", me) >= SAVED_MAX:
-        raise FErr(400, "limit", "В «Моих GIF» не больше %d — удалите ненужные" % SAVED_MAX)
+    import forum_wave
+    cap = SAVED_MAX * (3 if await forum_wave.is_premium(me) else 1)          # у Premium — 300
+    if await P().fetchval("SELECT count(*) FROM forum_gifs WHERE user_id=$1", me) >= cap:
+        raise FErr(400, "limit", "В «Моих GIF» не больше %d — удалите ненужные" % cap)
     return await P().fetchval(
         "INSERT INTO forum_gifs(user_id,data,mime,sha,w,h) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (user_id, sha) DO UPDATE SET used_at=now() RETURNING id",
         me, data, info[0], sha, info[1], info[2])
