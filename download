@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+
+# Android-оболочка
+android-app/node_modules/
+android-app/www/
+android-app/android/
+
+# Windows-оболочка
+desktop-app/node_modules/
+desktop-app/dist/
+desktop-app/config.json
