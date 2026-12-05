@@ -63,4 +63,4 @@ async function viewPremium(el){
     const cell=(n,l)=>`<div><b>${num(n)}</b><small>${l}</small></div>`;
     $('#pmSt',el).innerHTML=`<div class="sec">Статистика</div><div class="pst">${cell(t.views,'просмотров')}${cell(t.likes,'лайков')}${cell(t.comments,'комментариев')}${cell(t.saves,'в закладках')}${cell(t.followers,'подписчиков')}${cell(t.posts,'постов')}</div>
     ${bars(st.likes,'Лайки')}${bars(st.comments,'Комментарии')}${bars(st.followers,'Новые подписчики')}
-    ${st.top.length?`<div class="sec">Лучшие посты</div>`+st.top.map(x=>`<a class="ptop" href="#/p/${x.id}"><span class="t"><b>${esc(x.title)}</b><small>${num(x.views)} просм. · ${num(x.likes)} лайк. · ${num(x.comments)} ком.</small></span></a>`).join(''):''}`}catch(e){const b=$('#pmSt',el);if(b)b.innerHTML=''}}
+    ${st.top.length?`<div class="sec">Лучшие посты</div>`+st.top.map(x=>`<a class="ptpost" href="#/p/${x.id}"><span class="t"><b>${esc(x.title)}</b><small>${num(x.views)} просм. · ${num(x.likes)} лайк. · ${num(x.comments)} ком.</small></span></a>`).join(''):''}`}catch(e){const b=$('#pmSt',el);if(b)b.innerHTML=''}}
