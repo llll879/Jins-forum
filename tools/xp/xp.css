@@ -261,11 +261,14 @@ html[data-theme=xp] #app.xp-bump{animation:xpBump .35s var(--spring) both}
 [data-theme=xp] .act:active{transform:none;background:var(--xp-sel)}
 [data-theme=xp] .pick{border-radius:4px;background:linear-gradient(180deg,#fafcff,#dbe5f9);border:1px solid #8da7d9}
 [data-theme=xp] .addph{border-radius:4px;color:var(--xp-navy);background:var(--xp-btn);border:1px solid #003c74;box-shadow:inset 0 0 0 1px #fff}
-[data-theme=xp] .pst div,[data-theme=xp] .pch,[data-theme=xp] .ptop,[data-theme=xp] .psc,[data-theme=xp] .sched{border-radius:3px;background:linear-gradient(180deg,#fafcff,#dbe5f9);border:1px solid #8da7d9}
+[data-theme=xp] .pst div,[data-theme=xp] .pch,[data-theme=xp] .ptpost,[data-theme=xp] .psc,[data-theme=xp] .sched{border-radius:3px;background:linear-gradient(180deg,#fafcff,#dbe5f9);border:1px solid #8da7d9}
 [data-theme=xp] .thumbs div{border-radius:2px;border:1px solid #7f9db9}
 
 /* ---------- профиль ---------- */
-[data-theme=xp] .pcover{display:none}
+[data-theme=xp] .pcover:not(.own){display:none}
+[data-theme=xp] .pcover.own{animation:none;height:calc(340px + var(--safe-t))}
+[data-theme=xp] .pcover.own::after{background:linear-gradient(0deg,var(--bg) 2%,rgba(0,0,0,.1) 60%,transparent)}
+[data-theme=xp] .pcover.own~.pwrap{background:none}
 [data-theme=xp] .pwrap{background:linear-gradient(180deg,#c6d6f6 0,#a9bdeb 100%)}
 [data-theme=xp] .pmain{padding-top:4px!important}
 [data-theme=xp] .ptop{padding-top:8px}
@@ -281,7 +284,6 @@ html[data-theme=xp] #app.xp-bump{animation:xpBump .35s var(--spring) both}
 [data-theme=xp] .stats3>div{border-left:1px solid #8da7d9;padding:8px 0}
 [data-theme=xp] .stats3 b{color:var(--xp-navy)}
 [data-theme=xp] .stats3 small{color:var(--dim)}
-[data-theme=xp] .ptop{background:none;border:0}
 
 /* ---------- чаты: пузыри как в мессенджере ---------- */
 [data-theme=xp] .chat-h{background:linear-gradient(180deg,#f4f2e8,#e0dccb);border-bottom:1px solid #a4a08c;padding:6px 8px;gap:8px}
@@ -479,3 +481,82 @@ html[data-theme=xp] #muMini .prog i{background:repeating-linear-gradient(90deg,#
   html[data-theme=xp] .rl-c h3{color:var(--xp-navy);font-family:inherit}
   html[data-theme=xp] .rl-b.on{color:var(--xp-navy);background:var(--xp-sel)}
 }
+
+/* ---------- BAZAR WAVE: «Сейчас играет» — окно медиаплеера (синий заголовок, тёмный экран визуализации) ---------- */
+[data-theme=xp] .mu-np{margin:6px 10px 12px;padding:26px 0 10px;border-radius:7px 7px 3px 3px;overflow:hidden;color:#fff;isolation:isolate;
+  border:1px solid #0a2a8a;
+  background:linear-gradient(180deg,#5b94f5 0,#2a63da 11px,#0a3fc4 24px,transparent 25px),linear-gradient(180deg,#0a1a55 0,#050c2e 55%,#02061c 100%);
+  background-repeat:no-repeat;background-size:100% 25px,100% 100%;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px -4px rgba(0,16,90,.6)}
+[data-theme=xp] .np-wv{height:140px;margin:0 8px 6px;width:calc(100% - 16px);border:1px solid #1d3d9a;background:#000;box-shadow:inset 0 0 12px rgba(40,100,255,.35)}
+[data-theme=xp] .np-card{margin:0 12px;gap:10px}
+[data-theme=xp] .np-cv .mu-cv{width:56px;height:56px;border-radius:3px;border:2px solid #cfe0ff;box-shadow:0 3px 8px rgba(0,10,60,.7)}
+[data-theme=xp] .np-ti b{font-family:inherit;font-size:1rem;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 1px 0 rgba(0,16,90,.8)}
+[data-theme=xp] .np-ti small{font-size:.75rem;letter-spacing:0;text-transform:none;color:#bcd0ff}
+[data-theme=xp] .np-eq i{background:repeating-linear-gradient(0deg,#39d227 0 3px,transparent 3px 4px);border-radius:0;width:4px}
+[data-theme=xp] .np-i{border-radius:4px;width:34px;height:30px;background:var(--xp-btn);border:1px solid #003c74;color:#1d4fc4;box-shadow:inset 0 0 0 1px #fff}
+[data-theme=xp] .np-i svg{width:18px;height:18px}
+[data-theme=xp] .np-bar{margin:12px 14px 0}
+[data-theme=xp] .np-bar input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:2px;border:1px solid #5f86cf;background:linear-gradient(90deg,#39d227 var(--p),#0a1a55 var(--p))}
+[data-theme=xp] .np-bar input[type=range]::-webkit-slider-thumb{width:12px;height:18px;margin-top:-6px;border-radius:2px;background:var(--xp-btn);border:1px solid #003c74}
+[data-theme=xp] .np-bar input[type=range]::-moz-range-track{height:8px;border-radius:2px;border:1px solid #5f86cf;background:#0a1a55}
+[data-theme=xp] .np-bar input[type=range]::-moz-range-progress{height:8px;background:#39d227}
+[data-theme=xp] .np-bar input[type=range]::-moz-range-thumb{width:12px;height:18px;border-radius:2px;background:#f4f3ee;border:1px solid #003c74}
+[data-theme=xp] .np-t{color:#bcd0ff}
+[data-theme=xp] .np-ctl{margin:8px 14px 2px;justify-content:center;gap:8px}
+[data-theme=xp] .np-ctl button{width:44px;height:38px;border-radius:4px;background:var(--xp-btn);border:1px solid #003c74;color:#1d4fc4;box-shadow:inset 0 0 0 1px #fff}
+[data-theme=xp] .np-ctl button svg,[data-theme=xp] .np-ctl button.sm svg{width:22px;height:22px}
+[data-theme=xp] .np-ctl button.sm{color:#3d5aa8}
+[data-theme=xp] .np-ctl button.sm.on{color:#1b8a10;background:linear-gradient(180deg,#e7ffe0,#bfe9b4)}
+[data-theme=xp] .np-ctl button.pp{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#d6ffc8,#39d227 45%,#1d8a12);border:2px solid #fff;color:#fff;box-shadow:0 0 0 1px #1d6e12,0 3px 8px rgba(0,16,60,.7),inset 0 -3px 6px rgba(0,60,0,.35)}
+[data-theme=xp] .np-ctl button.pp svg{width:26px;height:26px}
+[data-theme=xp] .np-ctl button:active{box-shadow:inset 1px 1px 3px rgba(0,0,0,.45)}
+
+/* ---------- музыка в профиле: круглые иконки ---------- */
+[data-theme=xp] .pm-ic,[data-theme=xp] .pm-ic .pm-eq{border-radius:50%}
+[data-theme=xp] .pm-disc .mu-cv,[data-theme=xp] .pm-disc .mu-cv::after{border-radius:50%}
+[data-theme=xp] .pm-list .mu-cv,[data-theme=xp] .pm .mu-row .mu-cv{border-radius:50%}
+
+/* ---------- BAZAR WAVE: полноэкранный плеер — окно «Проигрыватель Windows Media» ---------- */
+[data-theme=xp] #muFull{--bg:#061a63;--txt:#fff;--dim:#bcd0ff;--sec:#bcd0ff;--line:#3a5fc0;--line2:#5f86cf;--acc-soft:rgba(255,255,255,.18);--acc:#39d227;
+  background:radial-gradient(120% 60% at 50% 38%,#1b4fd0 0,#0a2a9a 45%,#041047 100%);color:#fff}
+[data-theme=xp] #muFull .bgc{display:none}
+[data-theme=xp] .mf-p1{padding:0 0 calc(22px + var(--safe-b))}
+[data-theme=xp] .mf-p1>*:not(.mf-top){margin-left:16px;margin-right:16px}
+/* заголовок окна Luna */
+[data-theme=xp] .mf-top{margin:0!important;padding:calc(8px + var(--safe-t)) 8px 8px 10px;gap:8px;
+  background:linear-gradient(180deg,#0a5bff 0,#3d95ff 8%,#0a50e8 22%,#0a46d6 70%,#0a3fc4 100%);border-bottom:1px solid #0a2a8a;box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+[data-theme=xp] .mf-top small{flex:1;text-align:left;font-size:.9375rem;font-weight:700;letter-spacing:0;text-transform:none;opacity:1;text-shadow:1px 1px 0 #0a1f6a;padding-left:4px}
+[data-theme=xp] .mf-top .ib{width:30px;height:28px;border-radius:4px;color:#fff;background:linear-gradient(180deg,#7fb0ff,#2a63da);border:1px solid #fff;box-shadow:inset 0 0 0 1px rgba(10,60,200,.5)}
+[data-theme=xp] .mf-top .ib svg{width:18px;height:18px}
+[data-theme=xp] .mf-top .ib[data-a=close]{order:2;background:linear-gradient(180deg,#f19a7e,#d9441f 55%,#b8300f)}
+[data-theme=xp] .mf-top .sleep{order:1;opacity:1}
+/* «экран» с обложкой */
+[data-theme=xp] .mf-art{margin-top:14px;padding:10px;background:#000;border:2px solid #7f9db9;border-radius:4px;box-shadow:inset 0 0 0 1px #1d3d9a,0 0 18px rgba(60,130,255,.55)}
+[data-theme=xp] .flip{width:min(100%,360px,42vh)}
+[data-theme=xp] .flip .face,[data-theme=xp] .mf-art .mu-cv{border-radius:2px}
+[data-theme=xp] .mf-art .mu-cv{border:0;box-shadow:none}
+[data-theme=xp] .flip .fr{box-shadow:none}
+[data-theme=xp] .fl-hint{border-radius:3px;background:var(--xp-btn);color:#0a1f8f;box-shadow:inset 0 0 0 1px #fff;border:1px solid #003c74;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=xp] .flip .bk{background:rgba(2,10,50,.88);border:1px solid #5f86cf;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 20px rgba(60,130,255,.4)}
+[data-theme=xp] .fl-back{border-radius:4px;background:linear-gradient(180deg,#f19a7e,#d9441f);border:1px solid #fff}
+/* панель «Сейчас исполняется» */
+[data-theme=xp] .mf-info{margin-top:12px;padding:8px 8px 8px 12px;gap:6px;border:1px solid #5f86cf;border-radius:4px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,40,.35));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+[data-theme=xp] .mf-info .mu-ti b{font-family:inherit;font-size:1.0625rem;font-weight:700;color:#fff;text-shadow:1px 1px 0 #0a1f6a}
+[data-theme=xp] .mf-info .mu-ti small{font-size:.8125rem;color:#bcd0ff}
+[data-theme=xp] .mf-info .mu-lk{width:32px;height:28px;border-radius:3px;background:var(--xp-btn);border:1px solid #003c74;color:#1d4fc4;box-shadow:inset 0 0 0 1px #fff}
+[data-theme=xp] .mf-info .mu-lk svg{width:17px;height:17px}
+[data-theme=xp] .mf-info .mu-lk.on{color:#c4281a}
+[data-theme=xp] .mf-seek div{color:#bcd0ff;font-weight:600}
+[data-theme=xp] .mf-ctl{justify-content:center;gap:8px;padding:8px 0 2px;border-top:1px solid #3a5fc0;margin-top:12px}
+[data-theme=xp] .mf-ctl button{width:46px;height:38px}
+[data-theme=xp] .mf-ctl button svg{width:22px;height:22px}
+[data-theme=xp] .mf-ctl button.pp{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#d6ffc8,#39d227 45%,#1d8a12);border:2px solid #fff;color:#fff;box-shadow:0 0 0 1px #1d6e12,0 3px 8px rgba(0,16,60,.7),inset 0 -3px 6px rgba(0,60,0,.35)}
+[data-theme=xp] .mf-ctl button.pp svg{width:28px;height:28px}
+[data-theme=xp] .mf-ctl button.sm svg{color:#3d5aa8}
+[data-theme=xp] .mf-nx{color:#bcd0ff}
+[data-theme=xp] .mf-more{color:#fff;background:linear-gradient(180deg,#5aa0ff,#1f56d8);border:1px solid #0a2a8a;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);padding:6px 16px}
+[data-theme=xp] .mf-p2{background:linear-gradient(180deg,#0a2a9a,#041047)}
+[data-theme=xp] .mf-p2h{background:linear-gradient(180deg,#3d95ff,#0a46d6);border-bottom:1px solid #0a2a8a;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=xp] .mf-p2h .mb.pp{background:radial-gradient(circle at 35% 25%,#d6ffc8,#39d227 45%,#1d8a12);color:#fff}
+[data-theme=xp] .mf-p2h .mu-ti b{color:#fff}
