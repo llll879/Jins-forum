@@ -41,8 +41,26 @@ return{html,bind,composer}})();
 async function viewPremium(el){
   const d=await api('/premium');
   const until=d.until?new Date(d.until*1000).toLocaleDateString('ru-RU'):'';
-  el.innerHTML=`${head('BAZAR Premium')}<div class="prm"><div class="prm-h"><span class="prem big">✦</span><h2>BAZAR Premium</h2><p>${d.active?'Активен до <b>'+until+'</b>':'Больше места, больше музыки и свой стиль'}</p></div>
+  el.innerHTML=`${head('BAZAR Premium')}<div class="prm"><div class="prm-h"><span class="prem big">✦</span><h2>BAZAR Premium</h2><p>${d.active?'Активен до <b>'+until+'</b>':'Видео до 60 МБ, отложенные посты, статистика и многое другое'}</p></div>
+  ${d.active?'<div id="pmSc"></div><div id="pmSt"></div><div class="sec">Что входит</div>':''}
   <div class="prm-l">${d.perks.map(x=>`<div class="grow glass"><span class="t"><b>${esc(x.t)}${x.soon?' <small style="color:var(--dim)">· скоро</small>':''}</b><small>${esc(x.d)}</small></span></div>`).join('')}</div>
   ${d.active?'':`<p class="prm-n">Premium выдаёт команда проекта. Напишите разработчику — подключим вам или вашему сообществу.</p>`}
   ${S.me.staff?`<div class="sec">Для админов</div><div style="padding:0 16px"><input class="inp" id="pgU" inputmode="numeric" placeholder="ID пользователя"><input class="inp" id="pgD" inputmode="numeric" placeholder="Дней (0 — забрать)" style="margin-top:8px"><button class="btn" id="pgGo" style="width:100%;margin-top:10px">Выдать</button></div>`:''}</div>`;
-  const g=$('#pgGo',el);if(g)g.onclick=async()=>{try{await post_('/premium/grant',{user_id:+$('#pgU',el).value,days:+$('#pgD',el).value||0});toast('Готово')}catch(e){toast(e.message,1)}}}
+  const g=$('#pgGo',el);if(g)g.onclick=async()=>{try{await post_('/premium/grant',{user_id:+$('#pgU',el).value,days:+$('#pgD',el).value||0});toast('Готово')}catch(e){toast(e.message,1)}};
+  if(!d.active)return;
+  /* очередь отложенных постов */
+  const paintSc=async()=>{const box=$('#pmSc',el);if(!box)return;let r;try{r=await api('/premium/scheduled')}catch(e){return}
+    if(!r.items.length){box.innerHTML='';return}
+    box.innerHTML=`<div class="sec">Ждут публикации · ${r.items.length}/${r.max}</div>`+r.items.map(x=>`<div class="psc"><span class="t"><b>${esc(x.title||x.body||'Пост без текста')}</b><small>${new Date(x.at*1000).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}${x.media?' · медиа: '+x.media:''}${x.files?' · файлов: '+x.files:''}</small></span><button class="btn ghost" data-now="${x.id}" type="button">Сейчас</button><button class="btn ghost" data-del="${x.id}" type="button">Отмена</button></div>`).join('');
+    box.onclick=async e=>{const b=e.target.closest('[data-now],[data-del]');if(!b)return;b.disabled=true;
+      try{if(b.dataset.now){const o=await post_('/premium/scheduled/now',{id:+b.dataset.now});toast('Опубликовано');location.hash='#/p/'+o.id;return}
+        if(!await confirmBox('Отменить отложенный пост? Он будет удалён.')){b.disabled=false;return}
+        await post_('/premium/scheduled/cancel',{id:+b.dataset.del});toast('Отменено')}catch(x){toast(x.message,1)}paintSc()}};
+  paintSc();
+  /* статистика */
+  try{const st=await api('/premium/stats'),t=st.total,sum=a=>a.reduce((x,y)=>x+y,0);
+    const bars=(arr,lbl)=>{const mx=Math.max(1,...arr);return `<div class="pch"><b>${lbl} · ${sum(arr)} за ${st.days} дней</b><div class="bars">${arr.map(v=>`<i class="${v?'':'z'}" style="height:${Math.max(5,v/mx*100)}%" title="${v}"></i>`).join('')}</div><div class="ax"><span>${st.days} дн. назад</span><span>сегодня</span></div></div>`};
+    const cell=(n,l)=>`<div><b>${num(n)}</b><small>${l}</small></div>`;
+    $('#pmSt',el).innerHTML=`<div class="sec">Статистика</div><div class="pst">${cell(t.views,'просмотров')}${cell(t.likes,'лайков')}${cell(t.comments,'комментариев')}${cell(t.saves,'в закладках')}${cell(t.followers,'подписчиков')}${cell(t.posts,'постов')}</div>
+    ${bars(st.likes,'Лайки')}${bars(st.comments,'Комментарии')}${bars(st.followers,'Новые подписчики')}
+    ${st.top.length?`<div class="sec">Лучшие посты</div>`+st.top.map(x=>`<a class="ptop" href="#/p/${x.id}"><span class="t"><b>${esc(x.title)}</b><small>${num(x.views)} просм. · ${num(x.likes)} лайк. · ${num(x.comments)} ком.</small></span></a>`).join(''):''}`}catch(e){const b=$('#pmSt',el);if(b)b.innerHTML=''}}
