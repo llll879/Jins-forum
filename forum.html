@@ -1570,6 +1570,24 @@ nav.bar .plus.on{transform:rotate(135deg)}
 .stats3.alt{margin-top:0;border-top:1px solid var(--line);padding-top:14px}
 .grow .gi.role{background:none;border:0;width:44px}
 .grow .gi.role .bi{width:32px;height:32px;margin:0}
+/* NFT-подарки */
+.gtabs{display:flex;gap:6px;overflow-x:auto;padding:4px 6px 12px;scrollbar-width:none}.gtabs::-webkit-scrollbar{display:none}.gtabs .tab{flex:none}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 6px}
+.gtile{position:relative;border-radius:18px;padding:7px 6px 9px;text-align:center;background:linear-gradient(160deg,var(--g1,#3b2f6b),var(--g2,#14102a));border:1px solid var(--line);cursor:pointer;overflow:hidden;color:#fff;min-width:0}
+.gtile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;background:rgba(0,0,0,.25)}
+.gtile b{display:block;font-size:.72rem;margin-top:6px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gtile small{display:block;font-size:.62rem;opacity:.78;margin-top:2px}
+.gtile.r-rare{box-shadow:0 0 0 1px rgba(90,170,255,.7) inset}.gtile.r-epic{box-shadow:0 0 0 1px rgba(190,110,255,.8) inset,0 0 12px rgba(190,110,255,.25)}.gtile.r-legendary{box-shadow:0 0 0 1px #f5c542 inset,0 0 14px rgba(245,197,66,.4)}
+.gtile.out{opacity:.4;pointer-events:none}.gtile.hid{opacity:.55}
+.gsheet{padding:14px 12px calc(16px + var(--safe-b));max-height:88%}
+.gleft{text-align:center;color:var(--dim);font-size:.75rem;margin-top:12px}
+.gdet{border-radius:22px;padding:14px;background:linear-gradient(160deg,var(--g1,#3b2f6b),var(--g2,#14102a));margin:2px 4px 12px}
+.gdet img{width:100%;max-height:44vh;object-fit:contain;border-radius:14px;display:block}
+.gh{font-size:1.15rem;font-weight:800;text-align:center}.gsub{text-align:center;color:var(--dim);font-size:.8rem;margin:4px 0 12px}
+.gkv{display:flex;justify-content:space-between;gap:12px;padding:9px 8px;border-top:1px solid var(--line);font-size:.86rem}.gkv span{color:var(--dim)}.gkv b{text-align:right;cursor:default}.gkv b[data-href]{color:var(--acc);cursor:pointer}
+.gnote{margin:10px 6px 4px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:.86rem;text-align:center}
+.grow-btns{display:flex;gap:8px;margin-top:14px;padding:0 4px}.grow-btns .btn{flex:1}
+.gsheet .inp{width:100%;box-sizing:border-box}
 .ptabs{display:flex;gap:8px;padding:18px 14px 4px;overflow-x:auto;scrollbar-width:none;margin-top:6px}
 .ptabs::-webkit-scrollbar{display:none}
 .ptabs .tab{flex:none}
@@ -4734,6 +4752,38 @@ function reportSheet(title,cats,send,photos){
   $('#rpS',bg).onclick=async()=>{const b=$('#rpS',bg);b.disabled=true;try{await send(cat,$('#rpT',bg).value.trim(),files.map(f=>f.blob));toast('Жалоба отправлена');close()}catch(e){toast(e.message,1);b.disabled=false}};
   document.body.appendChild(bg)}
 
+/* ===== NFT-подарки ===== */
+const GR={common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
+const gnum=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
+function gTile(it,extra,cls){const b=it.backdrop;return `<div class="gtile r-${it.rarity} ${cls||''}" data-gid="${it.id||''}" data-slug="${esc(it.slug)}"${b?` style="--g1:${b.c1};--g2:${b.c2}"`:''}><img data-bsrc="/forum/api/gifts/img/${esc(it.slug)}" alt="${esc(it.title)}"><b>${esc(it.title)}</b><small>${extra}</small></div>`}
+function gModal(html){const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet gsheet">${html}</div>`;bg.onclick=e=>{if(e.target===bg||e.target.closest('[data-href]'))bg.remove()};document.body.appendChild(bg);return bg}
+const GIFT={
+  async pick(u){
+    let cat;try{cat=await api('/gifts/catalog')}catch(e){toast(e.message,1);return}
+    const bg=gModal(''),box=$('.gsheet',bg);let ci=0;
+    const list=()=>{box.innerHTML=`<div class="sh-m">Подарок для ${esc(u.name)}</div><div class="gtabs">${cat.collections.map((c,i)=>`<button class="tab ${i===ci?'on':''}" data-c="${i}">${c.emoji} ${esc(c.title)}</button>`).join('')}</div><div class="ggrid">${cat.collections[ci].items.map(it=>{const out=it.minted>=it.supply;return gTile(it,out?'Тираж закончился':gnum(it.minted)+' из '+gnum(it.supply),out?'out':'')}).join('')}</div><div class="gleft">Осталось отправок сегодня: ${cat.left} из ${cat.limit}</div>`;
+      $$('[data-c]',box).forEach(b=>b.onclick=()=>{ci=+b.dataset.c;list()});
+      $$('.gtile',box).forEach(t=>t.onclick=()=>detail(cat.collections[ci].items.find(i=>i.slug===t.dataset.slug)))};
+    const detail=it=>{box.innerHTML=`<div class="gdet"><img data-bsrc="/forum/api/gifts/img/${esc(it.slug)}" alt=""></div><div class="gh">${esc(it.title)}</div><div class="gsub">${esc(it.collection_title)} · ${GR[it.rarity]}<br>Выпущено ${gnum(it.minted)} из ${gnum(it.supply)}</div><input class="inp" id="gNote" maxlength="120" placeholder="Подпись к подарку (необязательно)"><div class="grow-btns"><button class="btn ghost" id="gBack" type="button">Назад</button><button class="btn" id="gSend" type="button">Подарить</button></div>`;
+      $('#gBack',box).onclick=list;
+      $('#gSend',box).onclick=async()=>{const b=$('#gSend',box);b.disabled=true;try{const r=await post_('/gifts/send',{to:u.id,slug:it.slug,note:$('#gNote',box).value.trim()});bg.remove();toast('Подарок отправлен');GIFT.show(r.item.id)}catch(e){toast(e.message,1);b.disabled=false}}};
+    list()},
+  async show(id,onChange){
+    let d;try{d=await api('/gifts/item?id='+id)}catch(e){toast(e.message,1);return}
+    const it=d.item,b=it.backdrop,bg=gModal(''),box=$('.gsheet',bg);
+    const paint=()=>{box.innerHTML=`<div class="gdet" style="--g1:${b.c1};--g2:${b.c2}"><img data-bsrc="/forum/api/gifts/img/${esc(it.slug)}" alt=""></div><div class="gh">${esc(it.title)}</div><div class="gsub">${esc(it.collection)}</div>
+      <div class="gkv"><span>Номер</span><b>№ ${gnum(it.serial)} из ${gnum(it.supply)}</b></div><div class="gkv"><span>Редкость</span><b>${GR[it.rarity]}</b></div><div class="gkv"><span>Фон</span><b>${esc(b.name)}</b></div>
+      ${it.owner?`<div class="gkv"><span>Владелец</span><b data-href="#/u/${it.owner.id}">${esc(it.owner.name)}</b></div>`:''}${it.creator?`<div class="gkv"><span>Первый отправитель</span><b data-href="#/u/${it.creator.id}">${esc(it.creator.name)}</b></div>`:''}
+      ${it.note?`<div class="gnote">«${esc(it.note)}»</div>`:''}
+      ${d.mine?`<div class="grow-btns"><button class="btn ghost" id="gHide" type="button">${it.hidden?'Показать в профиле':'Скрыть из профиля'}</button><button class="btn" id="gXfer" type="button">Передать</button></div>`:''}`;
+      const h=$('#gHide',box);if(h)h.onclick=async()=>{try{await post_('/gifts/hide',{item_id:it.id,hidden:!it.hidden});it.hidden=!it.hidden;paint();if(onChange)onChange()}catch(e){toast(e.message,1)}};
+      const x=$('#gXfer',box);if(x)x.onclick=xfer};
+    const xfer=()=>{box.innerHTML=`<div class="sh-m">Кому передать «${esc(it.title)}»?</div><input class="inp" id="gTo" placeholder="@ник или exg/имя" autocapitalize="off" autocomplete="off"><div class="grow-btns"><button class="btn ghost" id="gBack" type="button">Назад</button><button class="btn" id="gGo" type="button">Передать</button></div>`;
+      $('#gBack',box).onclick=paint;
+      $('#gGo',box).onclick=async()=>{const b2=$('#gGo',box),v=$('#gTo',box).value.trim();if(!v)return;b2.disabled=true;try{const r=await api('/resolve?name='+encodeURIComponent(v));if(r.kind!=='user')throw new Error('Это не пользователь');await post_('/gifts/transfer',{item_id:it.id,to:r.id});bg.remove();toast('Подарок передан');if(onChange)onChange()}catch(e){toast(e.message,1);b2.disabled=false}}};
+    paint()}
+};
+
 async function viewUser(el,id){
   const [d,x]=await Promise.all([api('/user?id='+id),api('/x/profile?id='+id).catch(()=>null)]);
   const u=d.user,own=d.me;
@@ -4759,13 +4809,14 @@ async function viewUser(el,id){
   ${biz?`<div class="stats3 alt"><div data-go="reviews"><b>${x.rating||'—'}</b><small>Рейтинг ★</small></div><div data-go="reviews"><b>${x.reviews}</b><small>Отзывов</small></div><div data-go="deals"><b>${x.completed_deals}</b><small>Сделок</small></div></div>`:''}</div>
   <div id="pmBox"></div>
   <div id="prow">${roles.map(r=>`<div class="grow glass"><span class="gi role">${r[0]}</span><span class="t"><b>${r[1]}</b><small>${r[2]}</small></span></div>`).join('')}${own?`<div class="grow glass" data-href="#/saved"><span class="gi">${IC.bookmark}</span><span class="t"><b>Закладки</b><small>Сохранённые посты</small></span>${IC.chev}</div><div class="grow glass" data-href="#/blocks"><span class="gi">${IC.ban}</span><span class="t"><b>Чёрный список</b><small>Заблокированные пользователи</small></span>${IC.chev}</div><div class="grow glass" data-href="#/settings"><span class="gi">${IC.gear}</span><span class="t"><b>Настройки</b><small>Тема, акцентный цвет, выход</small></span>${IC.chev}</div>`:''}</div>
-  <div class="ptabs" id="ptabs"><button class="tab on" data-t="posts">Посты</button>${biz?`<button class="tab" data-t="reviews">Отзывы · ${x.reviews}</button><button class="tab" data-t="deals">Сделки</button>`:''}${biz&&x.projects&&x.projects.length?`<button class="tab" data-t="projects">Проекты · ${x.projects.length}</button>`:''}</div><div id="ptab" style="margin-top:8px"></div></div>`;
+  <div class="ptabs" id="ptabs"><button class="tab on" data-t="posts">Посты</button><button class="tab" data-t="gifts">🎁 Подарки</button>${biz?`<button class="tab" data-t="reviews">Отзывы · ${x.reviews}</button><button class="tab" data-t="deals">Сделки</button>`:''}${biz&&x.projects&&x.projects.length?`<button class="tab" data-t="projects">Проекты · ${x.projects.length}</button>`:''}</div><div id="ptab" style="margin-top:8px"></div></div>`;
   const pu=$('.puser[data-lnk]',el);if(pu)pu.onclick=()=>copyLink(pu.dataset.lnk);
   api('/pmusic?id='+u.id).then(r=>{const b=$('#pmBox',el);if(b)MU.profile(b,r,{own})}).catch(()=>{});
   const avEl=$('.av.xl',el);if(avEl&&u.av){avEl.removeAttribute('data-href');avEl.dataset.lb=`/forum/api/avatar/${u.id}?v=${S.avv||0}`}
   const bt=$('#pbt',el);
   if(own){bt.innerHTML=`<button class="btn ghost sm" data-href="#/edit-profile">${sm('pencil',17)}Изменить</button>`}
-  else{bt.innerHTML=`<button class="btn sm" id="fb">${d.is_following?'Отписаться':'Подписаться'}</button><button class="btn ghost sm" data-href="#/c/${u.id}">Написать</button><button class="btn ghost sm pbtn" id="pCall" type="button" aria-label="Позвонить">${KI.phone}</button><button class="btn ghost sm pbtn" id="pSec" type="button" aria-label="Секретный чат">${SEC.LOCK}</button>`;
+  else{bt.innerHTML=`<button class="btn sm" id="fb">${d.is_following?'Отписаться':'Подписаться'}</button><button class="btn ghost sm" data-href="#/c/${u.id}">Написать</button><button class="btn ghost sm pbtn" id="pCall" type="button" aria-label="Позвонить">${KI.phone}</button><button class="btn ghost sm pbtn" id="pSec" type="button" aria-label="Секретный чат">${SEC.LOCK}</button><button class="btn ghost sm pbtn" id="pGift" type="button" aria-label="Подарить подарок">🎁</button>`;
+    $('#pGift',el).onclick=()=>GIFT.pick(u);
     $('#pCall',el).onclick=()=>CALL.start({peer:u.id});
     $('#pSec',el).onclick=async()=>{if(await confirmBox('Начать секретный чат с '+u.name+'? Он шифруется на устройствах и привязан к этому устройству.'))SEC.start(u.id)};
     $('#fb',el).onclick=async()=>{const fb=$('#fb',el),was=fb.textContent==='Отписаться';fb.textContent=was?'Подписаться':'Отписаться';try{const r=await post_('/follow',{user_id:u.id});fb.textContent=r.following?'Отписаться':'Подписаться';$('#fc',el).textContent=num(r.followers)}catch(e){fb.textContent=was?'Отписаться':'Подписаться';toast(e.message,1)}}}
@@ -4783,6 +4834,7 @@ async function viewUser(el,id){
   const box=$('#ptab',el);let cur='';
   const tabs={
     posts:()=>{box.innerHTML='';return loadPosts(box,{user:u.id},{off:0,empty:'Постов пока нет'})},
+    gifts:async()=>{const r=await api('/gifts/user?id='+u.id);box.innerHTML=r.items.length?`<div class="ggrid">${r.items.map(g=>gTile(g,'№ '+gnum(g.serial)+' из '+gnum(g.supply),g.hidden?'hid':'')).join('')}</div>`:emptyBox('bellbig',own?'Подарков пока нет. Откройте профиль человека и нажмите 🎁':'Подарков пока нет');$$('.gtile',box).forEach(t=>t.onclick=()=>GIFT.show(+t.dataset.gid,()=>tabs.gifts().catch(()=>{})))},
     reviews:()=>biz?profReviews(box,u,x,own):tabs.posts(),
     deals:()=>{if(!biz)return tabs.posts();if(x.deals_hidden){box.innerHTML=emptyBox('chart','Пользователь скрыл историю сделок');return}const h=(x&&x.history)||[];box.innerHTML=h.length?`<div class="card-l glass">${h.map(r=>`<div class="hist"><span>Сделка #${r.id}<small>${esc(r.side)} · ${esc(r.created||'')} · ${r.kind==='direct'?'без гаранта':'через гаранта'}</small></span><b>${r.amount?r.amount+' ⭐':'Без суммы'}<small>${esc(DEAL_ST[r.status]||r.status)}</small></b></div>`).join('')}</div>`:emptyBox('chart','Здесь отображаются сделки через гаранта и прямые сделки.')},
     projects:()=>{if(!biz)return tabs.posts();box.innerHTML=x.projects.map(p=>`<div class="grow glass"><span class="gi">${IC.cube}</span><span class="t"><b>${esc(p.name)}${p.mark&&PMARK[p.mark]?' <small style="display:inline">'+PMARK[p.mark].split(' ')[0]+'</small>':''}</b><small>${PK[p.kind]||'Проект'}${p.username?' · @'+esc(p.username):''}${p.reviews?` · ★ ${(+p.rating).toFixed(1)}`:''}</small></span></div>`).join('')}
@@ -4865,7 +4917,7 @@ async function viewBlocks(el){
   $$('[data-unb]',el).forEach(b=>b.onclick=async e=>{e.stopPropagation();try{await post_('/x/block',{user_id:+b.dataset.unb,block:false});toast('Разблокирован');viewBlocks(el)}catch(x){toast(x.message,1)}})}
 
 /* ---------- уведомления ---------- */
-const NT={like_p:'оценил(а) ваш пост',like_c:'оценил(а) ваш комментарий',comment:'прокомментировал(а) ваш пост',reply:'ответил(а) на ваш комментарий',mention:'упомянул(а) вас',follow:'подписался(лась) на вас',gmention:'упомянул(а) вас в чате',greply:'ответил(а) вам в чате'};
+const NT={like_p:'оценил(а) ваш пост',like_c:'оценил(а) ваш комментарий',comment:'прокомментировал(а) ваш пост',reply:'ответил(а) на ваш комментарий',mention:'упомянул(а) вас',follow:'подписался(лась) на вас',gmention:'упомянул(а) вас в чате',greply:'ответил(а) вам в чате',gift:'подарил(а) вам NFT-подарок'};
 async function viewNotifs(el){
   const d=await api('/notifs');
   el.innerHTML=`${head('Уведомления',`<button class="ib" data-href="#/notif-set">${IC.gear}</button>`)}${d.items.length?d.items.map(n=>`<div class="crow" style="${n.read?'':'background:var(--acc-soft)'}" data-href="${n.group_id?'#/g/'+n.group_id:n.post_id?'#/p/'+n.post_id:'#/u/'+n.actor.id}">${av(n.actor,'m')}<span class="t"><b>${esc(n.actor.name)}</b><small style="white-space:normal">${NT[n.kind]||''}${n.snippet?': «'+esc(n.snippet)+'»':''} · ${ago(n.ts)}</small></span></div>`).join(''):emptyBox('bellbig','Пока тихо')}`;
@@ -8902,7 +8954,7 @@ function alertUser(title,body,href){
   if(document.hidden&&ls.get('fcm')!=='1'){if(ls.get('sys')==='1'&&window.ExgNative&&window.ExgNative.has('notif')){try{window.ExgNative.notify(title,body,href||'')}catch(e){}}
     else if(ls.get('sys')==='1'&&'Notification' in window&&Notification.permission==='granted')try{const n=new Notification(title,{body,tag:'kf-'+(href||'')});n.onclick=()=>{try{window.focus()}catch(e){}if(href)location.hash=href;n.close()}}catch(e){}}
   else nBanner(title,body,href)}
-const NTXT={like_p:'оценил(а) ваш пост',like_c:'оценил(а) ваш комментарий',comment:'прокомментировал(а) ваш пост',reply:'ответил(а) на ваш комментарий',mention:'упомянул(а) вас',follow:'подписался(лась) на вас',gmention:'упомянул(а) вас в чате',greply:'ответил(а) вам в чате'};
+const NTXT={like_p:'оценил(а) ваш пост',like_c:'оценил(а) ваш комментарий',comment:'прокомментировал(а) ваш пост',reply:'ответил(а) на ваш комментарий',mention:'упомянул(а) вас',follow:'подписался(лась) на вас',gmention:'упомянул(а) вас в чате',greply:'ответил(а) вам в чате',gift:'подарил(а) вам NFT-подарок'};
 async function ping(){try{
   const key='nafter'+(S.me?S.me.id:''),a=ls.get(key),prev=S.counts.msgs||0,first=!S.pinged;
   const r=await api('/ping'+(a!==null?'?after='+a:''));S.counts=r;S.pinged=true;chrome();if(r.msgs!==prev)lpaneRefresh();

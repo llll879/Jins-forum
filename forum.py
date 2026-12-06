@@ -851,7 +851,7 @@ async def notify(to, kind, actor, post_id=None, comment_id=None, group_id=None, 
 
 _FCM_WHAT = {"like_p": "оценил(а) ваш пост", "like_c": "оценил(а) ваш комментарий", "comment": "прокомментировал(а) ваш пост",
              "reply": "ответил(а) на ваш комментарий", "mention": "упомянул(а) вас", "follow": "подписался(лась) на вас",
-             "gmention": "упомянул(а) вас в чате", "greply": "ответил(а) вам в чате"}
+             "gmention": "упомянул(а) вас в чате", "greply": "ответил(а) вам в чате", "gift": "подарил(а) вам NFT-подарок"}
 
 
 async def _fcm_notify(to, kind, actor, post_id, comment_id, group_id):
@@ -3198,6 +3198,8 @@ def install(app, bot_module):
     forum_secret.install(r, A)                 # секретные чаты со сквозным шифрованием (E2E)
     import forum_auth
     forum_auth.install(r, A)                   # способы входа: пароль, почта с кодом, Google
+    import forum_gifts
+    forum_gifts.install(r, A)                  # NFT-подарки: коллекции, отправка, передача, подарки в профиле
     import forum_prem
     forum_prem.install(r, A)                   # Premium: отложенные посты, статистика, закреплённый пост в профиле
     import forum_legal
@@ -3237,6 +3239,8 @@ async def start(bot_module):
     await bm.pool.execute(forum_wave.DDL)          # WAVE-треки, файлы постов, медиа комментариев, Premium
     await bm.pool.execute(forum_secret.DDL)        # секретные чаты (только шифртекст)
     import forum_prem
+    import forum_gifts
+    await bm.pool.execute(forum_gifts.DDL)         # NFT-подарки: экземпляры, счётчики тиража, журнал
     await bm.pool.execute(forum_prem.DDL)          # очередь отложенных постов, закреплённый пост профиля
     forum_prem.start()                             # фон: публикует отложенные посты в назначенное время
     import forum_auth
