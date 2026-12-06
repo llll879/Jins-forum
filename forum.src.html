@@ -1061,6 +1061,18 @@ mark.sm.cur{background:#ffd65a;color:#1b1630;box-shadow:0 0 0 2px rgba(255,214,9
 .kc-ck svg{width:15px;height:15px}
 #kcAud{position:fixed;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .pbtn{flex:none;width:44px;padding:0!important}
+/* кнопки профиля: отдельный ряд под аватаром, всё видно и нажимается на любой ширине */
+.pact{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.pact:empty{display:none}
+.pact .btn{width:100%;min-width:0;white-space:nowrap;padding:0 8px;min-height:48px;border-radius:16px;font-size:.9375rem;animation:popIn .45s var(--spring) both}
+.pact .pw3{grid-column:span 3}
+.pact .pt{grid-column:span 2;flex-direction:column;gap:3px;min-height:62px;font-size:.75rem;font-weight:600;line-height:1.1}
+.pact .pt svg{width:22px;height:22px}
+.pact .pt .pgi{font-style:normal;font-size:1.05rem;line-height:22px;height:22px;display:block;transition:transform .25s var(--spring)}
+.pact .pt:hover .pgi,.pact .pt:active .pgi{transform:scale(1.25) rotate(-8deg)}
+.pact .btn:nth-child(2){animation-delay:.05s}.pact .btn:nth-child(3){animation-delay:.1s}.pact .btn:nth-child(4){animation-delay:.15s}.pact .btn:nth-child(5){animation-delay:.2s}
+[data-theme=xp] .pact .btn{border-radius:4px;min-height:36px}[data-theme=xp] .pact .pt{min-height:56px}
+[data-theme=ios] .pact .btn{border-radius:14px}
 {{inc:bazar/bazar.css}}
 {{inc:kbd/kbd.css}}
 {{inc:wave/wave.css}}
@@ -2145,7 +2157,7 @@ async function viewUser(el,id){
   <div class="pwrap"><div class="ptop"><button class="ib round" onclick="history.back()">${IC.back}</button><button class="ib round" id="pMore">${IC.more}</button></div>
   <div class="pmain"><div class="pavrow"><span class="avw ${online?'on':''}">${av(u,'xl')}</span><div style="display:flex;gap:8px;padding-bottom:6px" id="pbt"></div></div>
   <div class="pname">${esc(u.name)}${tags(u.sb)}</div><div class="puser"${u.username?` data-lnk="${esc(u.username)}"`:''}>${u.username?'@'+esc(u.username)+`<span class="exg"> · exg/${esc(u.username)}</span>`:'ID '+u.id}</div>
-  <div class="pstat">${online?'<i></i>В сети':(x&&x.seen_hidden?'Был(а) недавно':'Не в сети')}${since?` · В сообществе с ${since}`:''}</div>
+  <div class="pact" id="pact"></div><div class="pstat">${online?'<i></i>В сети':(x&&x.seen_hidden?'Был(а) недавно':'Не в сети')}${since?` · В сообществе с ${since}`:''}</div>
   <div class="chips-row"></div>
   ${ach}${base}
   <p class="pbio">${u.bio?fmt(u.bio):'<span style="color:var(--dim)">Пользователь пока ничего не рассказал о себе.</span>'}</p>
@@ -2160,7 +2172,7 @@ async function viewUser(el,id){
   const avEl=$('.av.xl',el);if(avEl&&u.av){avEl.removeAttribute('data-href');avEl.dataset.lb=`/forum/api/avatar/${u.id}?v=${S.avv||0}`}
   const bt=$('#pbt',el);
   if(own){bt.innerHTML=`<button class="btn ghost sm" data-href="#/edit-profile">${sm('pencil',17)}Изменить</button>`}
-  else{bt.innerHTML=`<button class="btn sm" id="fb">${d.is_following?'Отписаться':'Подписаться'}</button><button class="btn ghost sm" data-href="#/c/${u.id}">Написать</button><button class="btn ghost sm pbtn" id="pCall" type="button" aria-label="Позвонить">${KI.phone}</button><button class="btn ghost sm pbtn" id="pSec" type="button" aria-label="Секретный чат">${SEC.LOCK}</button><button class="btn ghost sm pbtn" id="pGift" type="button" aria-label="Подарить подарок">🎁</button>`;
+  else{const pa=$('#pact',el);pa.innerHTML=`<button class="btn pw3" id="fb">${d.is_following?'Отписаться':'Подписаться'}</button><button class="btn ghost pw3" data-href="#/c/${u.id}">${sm('dm',19)}Написать</button><button class="btn ghost pt" id="pCall" type="button">${KI.phone}<span>Позвонить</span></button><button class="btn ghost pt" id="pSec" type="button">${SEC.LOCK}<span>Секретный</span></button><button class="btn ghost pt" id="pGift" type="button"><i class="pgi">🎁</i><span>Подарок</span></button>`;
     $('#pGift',el).onclick=()=>GIFT.pick(u);
     $('#pCall',el).onclick=()=>CALL.start({peer:u.id});
     $('#pSec',el).onclick=async()=>{if(await confirmBox('Начать секретный чат с '+u.name+'? Он шифруется на устройствах и привязан к этому устройству.'))SEC.start(u.id)};
