@@ -1,0 +1,35 @@
+{
+  "collections": [
+    {"id": "mei-mei", "title": "Мей Мей", "emoji": "🐆", "items": [
+      {"slug": "mei-mei-1", "title": "Снежный барс Мей Мей 1", "supply": 2500},
+      {"slug": "mei-mei-2", "title": "Снежный барс Мей Мей 2", "supply": 5000},
+      {"slug": "mei-mei-3", "title": "Снежный барс Мей Мей 3", "supply": 10000}
+    ]},
+    {"id": "dance-cats", "title": "Танцующие коты", "emoji": "💃", "items": [
+      {"slug": "dance-cat-1", "title": "Танцующий кот", "supply": 10000},
+      {"slug": "dance-cat-2", "title": "Танцующий котик 2", "supply": 10000},
+      {"slug": "dance-cat-3", "title": "Танцующий котик 3", "supply": 5000}
+    ]},
+    {"id": "chad-cats", "title": "Чад-коты", "emoji": "🗿", "items": [
+      {"slug": "chad-cat-1", "title": "Чад котик", "supply": 5000},
+      {"slug": "chad-cat-2", "title": "Чад котик 2", "supply": 2500},
+      {"slug": "chad-cat-3", "title": "Чад котик 3", "supply": 1000}
+    ]},
+    {"id": "cool-cats", "title": "Крутые коты", "emoji": "😎", "items": [
+      {"slug": "cool-cat-1", "title": "Крутой котик", "supply": 10000},
+      {"slug": "cool-cat-2", "title": "Крутой котик 2", "supply": 5000}
+    ]},
+    {"id": "kotiki", "title": "Котики", "emoji": "🐱", "items": [
+      {"slug": "kotik-1", "title": "Котик", "supply": 20000},
+      {"slug": "kotik-2", "title": "Котик 2", "supply": 20000}
+    ]},
+    {"id": "memes", "title": "Мемы", "emoji": "🔥", "items": [
+      {"slug": "mellstroy", "title": "Меллстрой", "supply": 2500},
+      {"slug": "hamster", "title": "Хомячок", "supply": 20000},
+      {"slug": "mister-p", "title": "Мистер П", "supply": 1000},
+      {"slug": "morgenshtern", "title": "Моргенштерн", "supply": 2500},
+      {"slug": "pig", "title": "Свинка", "supply": 10000},
+      {"slug": "tun-tun-sahur", "title": "Тун Тун Тун Сахур", "supply": 1000}
+    ]}
+  ]
+}
