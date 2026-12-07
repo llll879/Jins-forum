@@ -45,7 +45,7 @@ const cur=()=>Q[qi]||null;
 /* ---------- скачанная музыка (офлайн) ----------
    Файлы, обложки и данные трека лежат в Cache Storage («exg-dl-v1») — не стираются при выходе из аккаунта.
    Скачанный трек играет с устройства (без трафика); без интернета доступна только «Моя волна» — она крутит скачанное вперемешку. */
-const offline=()=>{try{return NET.off||navigator.onLine===false}catch(e){return navigator.onLine===false}};
+const offline=()=>{try{return NET.off||NET.srv||navigator.onLine===false}catch(e){return navigator.onLine===false}};
 const DLN='exg-dl-v1',dlMeta=new Map(),dlBusy=new Set();
 let dlCur='';
 const dlK=(k,id)=>location.origin+'/__dl/'+k+'/'+encodeURIComponent(id);
