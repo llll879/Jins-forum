@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>BAZAR</title>
 <link rel="icon" type="image/png" href="{{img:logo-sm}}" id="appIcon"><link rel="apple-touch-icon" href="{{img:logo-sm}}" id="appIconT">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=optional">
 <style>
 /* ===== BAZAR · чёрный минимализм =====
    Базовые стили ниже + слой tools/bazar/bazar.css в конце (он задаёт финальный вид).
@@ -37,6 +37,9 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 [data-theme=light] #app::after{display:none}
 #view{flex:1;position:relative;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:96px;scrollbar-width:none}
 #view::-webkit-scrollbar{display:none}
+#nav,#netBar{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+img,video{-webkit-user-drag:none}
+#view img:not([src]){visibility:hidden}
 
 /* кнопки-иконки */
 .ib{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--txt);flex:none}
@@ -1565,15 +1568,15 @@ const DB=(()=>{let p=null;
 let lastMut=0,SOFTR=false,srT=0;
 /* «сначала показать, потом уточнить»: эти GET отдаются из кэша мгновенно, а свежий ответ сервера догружается в фоне */
 const SWR=/^\/(boot|me|feed|boards?|post|user|notifs|chats|x\/profile|x\/reviews|saved|groups\/info|groups\/board)(\?|$)/;
-const NET={off:false,stale:false,tm:0},DBW=new Map(),NOCACHE=/^\/(ping|auth\/|calls\/|music\/stream)/;
+const NET={off:false,srv:false,stale:false,tm:0},DBW=new Map(),NOCACHE=/^\/(ping|auth\/|calls\/|music\/stream)/;
 {const bar=document.createElement('div');bar.id='netBar';bar.setAttribute('role','status');bar.innerHTML='<i></i>Соединение…';document.body.appendChild(bar)}
 const busyView=()=>/^#\/(c|g|new|edit|edit-profile)(\/|$)/.test(location.hash);
 function netSet(off){
-  if(NET.off===off)return;NET.off=off;document.documentElement.classList.toggle('net-off',off);
+  if(NET.off===off){if(!off&&NET.stale){NET.stale=false;if(!busyView())softRefresh(rid)}return}NET.off=off;document.documentElement.classList.toggle('net-off',off);
   try{MU.net()}catch(e){}
   clearTimeout(NET.tm);
   if(off)NET.tm=setTimeout(netProbe,3000);
-  else if(NET.stale){NET.stale=false;if(!busyView())render()}}
+  else if(NET.stale){NET.stale=false;if(!busyView())softRefresh(rid)}}
 async function netProbe(){
   if(!NET.off)return;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r.ok){netSet(false);return}}catch(e){}
@@ -1593,8 +1596,8 @@ async function api(path,o={}){const h={};if(S.token)h.Authorization='Bearer '+S.
   let r,ctl,tm;
   try{if(get&&typeof AbortController==='function'){ctl=new AbortController();opt.signal=ctl.signal;tm=setTimeout(()=>ctl.abort(),/music\/search/.test(path)?30000:18000)}
     r=await fetch(BASE+'/forum/api'+path,opt);clearTimeout(tm)}
-  catch(e){clearTimeout(tm);netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
-  netSet(false);if(!get)lastMut=Date.now();
+  catch(e){clearTimeout(tm);NET.srv=true;if(navigator.onLine===false)netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
+  NET.srv=false;netSet(false);if(!get)lastMut=Date.now();
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401&&S.token){logout(true);throw new Error('Нужно войти заново')}
   if(!r.ok){const er=new Error(d.message||d.error||('Ошибка '+r.status));er.code=d.error;throw er}
@@ -3337,12 +3340,15 @@ function lpaneRefresh(){const lp=$('#lpane');if(!DESK()||!lp||!$('.lp-in',lp))re
 if(DQ.addEventListener)DQ.addEventListener('change',()=>{const rl=$('#rail');if(rl)rl.dataset.ok='';if(S.me)render()});
 let rid=0;
 /* тихо перерисовать экран свежими данными: без спиннера и анимации, с тем же скроллом; не трогаем чаты, формы и то, что человек набирает */
+let lastTouchT=0,lastSoftT=0;
+['pointerdown','touchstart','touchmove','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{lastTouchT=Date.now()},{capture:true,passive:true}));
 function softRefresh(rv){clearTimeout(srT);srT=setTimeout(()=>{
   if(rv!==rid||busyView()||!S.me)return;
+  if(Date.now()-lastTouchT<1500){softRefresh(rv);return}
   const v=$('#view');if(!v||v.scrollTop>400)return;
   const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
   if([...document.querySelectorAll('#view textarea,#view input')].some(x=>x.value&&x.type!=='checkbox'&&x.type!=='radio'))return;
-  SOFTR=true;render()},150)}
+  lastSoftT=Date.now();SOFTR=true;render()},Math.max(150,4000-(Date.now()-lastSoftT)))}
 let enT=0;
 async function render(){
   const app=$('#app');const soft=SOFTR;SOFTR=false;const my=++rid;clearInterval(chatT);applyTheme();LOCAL_URLS.splice(0).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
