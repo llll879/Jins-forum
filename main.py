@@ -85,7 +85,7 @@ async def main():
 
     runner = web.AppRunner(app)
     await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", PORT).start()
+    await web.TCPSite(runner, os.getenv("LISTEN_HOST", "0.0.0.0"), PORT).start()
     log.info("BAZAR слушает порт %s", PORT)
     asyncio.create_task(keepalive())
     await asyncio.Event().wait()

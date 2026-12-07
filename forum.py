@@ -2851,7 +2851,7 @@ async def a_music_stream(request):
     if not re.fullmatch(r"[ys][0-9]{1,12}", tid) or (tid[0] == "y" and not YM_TOKEN):
         raise FErr(400, "bad_input", "Неверный трек")
     now = time.monotonic()
-    ip = request.remote or "?"
+    ip = _client_ip(request)
     ih = [t for t in _mu_rate.get(("ip", ip), []) if now - t < 60]       # адрес публичный (<audio> без заголовков) — режем по IP
     if len(ih) >= 120:
         raise FErr(429, "too_fast", "Не так быстро")
@@ -2899,7 +2899,7 @@ async def a_music_img(request):
     if len(u) > 300 or not _IMG_HOSTS.fullmatch(u):
         return J({"error": "bad_input", "message": "Неверный адрес"}, 400)
     now = time.monotonic()
-    ip = request.remote or "?"
+    ip = _client_ip(request)
     ih = [t for t in _mu_rate.get(("img", ip), []) if now - t < 60]
     if len(ih) >= 90:
         return J({"error": "too_fast", "message": "Не так быстро"}, 429)
