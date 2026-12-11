@@ -4,7 +4,7 @@
 .fcard:active{transform:scale(.985)}
 .fcard .fi{flex:none;min-width:46px;height:46px;border-radius:13px;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:.75rem;letter-spacing:.4px;padding:0 4px}
 .fcard .ft{flex:1;min-width:0;display:flex;flex-direction:column}
-.fcard .ft b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9375rem}
+.fcard .ft b{white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1;font-size:.9375rem}
 .fcard .ft small{color:var(--dim)}
 .fcard .fd{flex:none;color:var(--dim)}
 .fcard .fd .i{width:22px;height:22px}
