@@ -6,8 +6,8 @@
 .wvc-cv .i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wvc-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wvc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.wvc-t b{font-size:.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}
-.wvc-t small{color:var(--dim);font-size:.78125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wvc-t b{font-size:.9375rem;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1;color:var(--txt)}
+.wvc-t small{color:var(--dim);font-size:.78125rem;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
 .wvc-p{flex:none;width:40px;height:40px;border-radius:50%;background:var(--txt);color:var(--bg);display:grid;place-items:center}
 .wvc-p .i{width:19px;height:19px}
 .wvc-l{position:absolute;right:10px;top:4px;font-size:.5625rem;letter-spacing:1.2px;color:var(--dim);font-weight:800;opacity:.7}
