@@ -37,8 +37,8 @@
 .mu-cv .eq i:nth-child(2){animation-delay:.2s}.mu-cv .eq i:nth-child(3){animation-delay:.4s}
 body.mu-playing .mu-row.cur .mu-cv .eq i{animation-play-state:running}
 .mu-ti{flex:1;min-width:0}
-.mu-ti b{display:block;font-weight:600;font-size:0.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mu-ti small{display:block;color:var(--dim);font-size:0.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-ti b{display:block;font-weight:600;font-size:0.9375rem;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
+.mu-ti small{display:block;color:var(--dim);font-size:0.8125rem;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
 .mu-row.cur .mu-ti b{color:var(--acc)}
 .mu-dur{color:var(--dim);font-size:0.7812rem;font-variant-numeric:tabular-nums;flex:none}
 .mu-lk{width:38px;height:38px;border:0;background:none;color:#8a8a8e;display:grid;place-items:center;flex:none;border-radius:50%}
@@ -192,7 +192,7 @@ body:not(.mu-playing) .flip:not(.on){scale:.9}
 .mf-ctl button.sm.on svg{color:var(--acc)}
 .mf-ctl button.pp{width:72px;height:72px;background:#fff;color:#14111f;box-shadow:0 16px 34px -12px rgba(0,0,0,.7)}
 .mf-ctl button.pp svg{width:32px;height:32px}
-.mf-nx{margin-top:12px;color:var(--dim);font-size:0.7812rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-nx{margin-top:12px;color:var(--dim);font-size:0.7812rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
 .mu-spin{display:none}
 body.mu-loading .mu-spin{display:block}
 
@@ -226,7 +226,7 @@ body.mu-loading .mu-spin{display:block}
 @keyframes pmSpin{to{transform:rotate(360deg)}}
 .pm-meta{flex:1;min-width:0}
 .pm-meta b{font-family:var(--serif);font-size:1.1875rem;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.pm-meta small{display:block;color:var(--dim);font-size:0.8438rem;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-meta small{display:block;color:var(--dim);font-size:0.8438rem;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
 .pm-prog{height:4px;border-radius:2px;background:var(--line2);margin-top:12px;overflow:hidden}
 .pm-prog i{display:block;height:100%;width:0;background:var(--acc);border-radius:2px}
 .pm-act{display:flex;gap:8px;margin:14px 0 6px}
@@ -557,8 +557,8 @@ body.mu-playing .ar-rg{animation-duration:2.2s}
 .np-cv .mu-cv{width:74px;height:74px;border-radius:20px;border:1px solid var(--line2)}
 .np-cv .mu-cv .eq,.np-cv .mu-cv>svg{display:none}
 .np-ti{flex:1;min-width:0}
-.np-ti b{display:block;font-size:1.4375rem;font-weight:400;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.np-ti small{display:block;margin-top:5px;font-size:0.8438rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-ti b{display:block;font-size:1.4375rem;font-weight:400;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
+.np-ti small{display:block;margin-top:5px;font-size:0.8438rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1}
 .np-ti small .mu-ar{color:inherit}
 .np-eq{display:flex;align-items:center;gap:3px;height:24px;flex:none}
 .np-eq i{width:2px;border-radius:1px;background:#fff;height:30%;transition:height .25s}
@@ -685,3 +685,15 @@ body.mu-playing #muLove .fx-rot{animation-play-state:running}
 /* «Не нравится» в полноэкранном плеере */
 .mf-info .mu-lk[data-a=dis].on{color:#ff6b6b}
 .mf-info .mu-lk[data-a=dis].on svg{fill:currentColor}
+
+/* ===== Название на всю ширину: справа только «‹» и сердечко, остальные кнопки раскрываются по «‹» ===== */
+.mf-info{flex-wrap:wrap;row-gap:0;gap:8px}
+.mf-info .mu-ti{flex:1 1 0;min-width:0}
+.mf-tg svg{transition:transform .3s var(--ease)}
+#muFull.acts .mf-tg svg{transform:rotate(180deg)}
+#muFull.acts .mf-tg{color:#fff}
+.mf-acts{flex:0 0 100%;display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .32s var(--ease),opacity .25s,visibility 0s .32s}
+.mf-acts>.in{min-height:0;overflow:hidden;display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+#muFull.acts .mf-acts{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .32s var(--ease),opacity .25s,visibility 0s}
+.mf-acts .mu-lk{width:54px;height:46px}
+[data-theme=xp] .mf-acts .mu-lk{width:44px}

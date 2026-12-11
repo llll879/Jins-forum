@@ -596,7 +596,7 @@ const FULL=`<div id="muFull"><div class="bgc"></div><div class="mf-sc">
 <section class="mf-p1">
 <div class="mf-top"><button class="ib" data-a="close" aria-label="Свернуть">${IC.chevd}</button><small>BAZAR WAVE</small><button class="ib sleep" data-a="sleep" aria-label="Таймер сна">${MI.moon}<i></i></button></div>
 <div class="mf-art"><div class="flip" data-a="flip" role="button" aria-label="Показать текст песни"><div class="face fr"><span class="cvh"></span><span class="fl-hint">${MI.lyr}Текст</span></div><div class="face bk"><div class="ly" data-ly="1"></div><button class="fl-back" data-a="flipb" aria-label="Вернуть обложку">${IC.close}</button></div></div></div>
-<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="share" aria-label="Поделиться">${MI.share}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="dis" aria-label="Не нравится">${MI.dis}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button></div>
+<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk mf-tg" data-a="acts" aria-label="Все действия" aria-expanded="false">${IC.back}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button><div class="mf-acts"><div class="in"><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="share" aria-label="Поделиться">${MI.share}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="dis" aria-label="Не нравится">${MI.dis}</button></div></div></div>
 <div class="mf-seek"><input type="range" min="0" max="1000" value="0" aria-label="Перемотка"><div><span class="tc">0:00</span><span class="td">0:00</span></div></div>
 <div class="mf-ctl"><button class="sm" data-a="shuf" aria-label="Вперемешку">${MI.shuf}</button><button data-a="prev" aria-label="Назад">${MI.prev}</button><button class="pp" data-a="pp" aria-label="Пуск/пауза"></button><button data-a="next" aria-label="Дальше">${MI.next}</button><button class="sm" data-a="rep" aria-label="Повтор">${MI.rep}</button></div>
 <div class="mf-nx"></div>
@@ -617,6 +617,7 @@ function bindUi(app){
   const act=a=>{if(a==='ar'){const t=cur();if(t&&t.ai){full.classList.remove('open');openArtist(t.ai)}return}
     if(a==='pp')toggle();else if(a==='next')next(false);else if(a==='prev')prev();
     else if(a==='close')full.classList.remove('open');
+    else if(a==='acts'){const on=full.classList.toggle('acts');const g=$('.mf-tg',full);if(g)g.setAttribute('aria-expanded',on?'true':'false')}
     else if(a==='sleep')sleepMenu();
     else if(a==='flip'||a==='flipb')flipTo(a==='flip'?!$('.flip',full).classList.contains('on'):false);
     else if(a==='down'){ensureLy();sc.scrollTo({top:$('.mf-p2',full).offsetTop,behavior:'smooth'})}
