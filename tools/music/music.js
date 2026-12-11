@@ -17,6 +17,7 @@ const MI={
  rep:I('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
  rep1:I('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10l1-.7V14"/>'),
  wave:I('<path d="M3 12h2M7 8v8M11 4v16M15 8v8M19 10v4"/>'),
+ dis:I('<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>'),
  lyr:I('<path d="M4 6h16M4 12h10M4 18h14"/>'),
  moon:I('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
  eq:I('<path d="M5 14v4M9 9v9M13 4v14M17 8v10M21 11v4" stroke-width="2.6"/>'),
@@ -40,12 +41,34 @@ const jget=(k,d)=>{try{const v=ls.get(k);return v?JSON.parse(v):d}catch(e){retur
 const okT=x=>x&&(x.src||/^[ysw]\d+$/.test(String(x.id)));
 let likes=jget('mu_likes',[]).filter(okT),hist=jget('mu_hist',[]).filter(okT);
 const isLiked=id=>likes.some(x=>x.id===id);
+/* ---------- «не нравится» ----------
+   dis — дизлайкнутые треки, disA — исполнители, которых не показываем в подборках (второй дизлайк трека того же артиста — автоматически, если у него нет любимых).
+   Дизлайк убирает трек из «Любимого», пропускает его и вычищает из очереди; сервер учитывает его при подборе (тексты таких песен — «чего не надо»). */
+let dis=jget('mu_dis',[]).filter(okT),disA=jget('mu_disa',[]);
+const slim=t=>({id:t.id,t:t.t,a:t.a,ai:t.ai||'',ax:t.ax||null,d:t.d|0});
+const isDis=id=>dis.some(x=>x.id===id);
+const artIds=t=>[t.ai].concat(Array.isArray(t.ax)?t.ax.map(x=>x[0]):[]).filter(Boolean);
+const blocked=t=>!!t&&(isDis(t.id)||artIds(t).some(i=>disA.some(x=>x.id===i)));
+const disSave=()=>{ls.set('mu_dis',JSON.stringify(dis));ls.set('mu_disa',JSON.stringify(disA))};
+function toggleDislike(t){
+  const i=dis.findIndex(x=>x.id===t.id);
+  if(i>=0){dis.splice(i,1);disSave();paint();toast('Дизлайк снят');return}
+  dis.unshift(slim(t));dis=dis.slice(0,300);
+  const li=likes.findIndex(x=>x.id===t.id);if(li>=0){likes.splice(li,1);ls.set('mu_likes',JSON.stringify(likes))}
+  let hid='';
+  if(t.ai&&!disA.some(x=>x.id===t.ai)&&dis.filter(x=>x.ai===t.ai).length>=2&&!likes.some(x=>x.ai===t.ai)){
+    disA.unshift({id:t.ai,name:t.a});disA=disA.slice(0,100);hid=t.a}
+  disSave();if(subsFn)subsFn();
+  const c=cur(),playing=c&&c.id===t.id;
+  Q=Q.filter((x,k)=>k===qi||!blocked(x));if(c){const k=Q.findIndex(x=>x.id===c.id);if(k>=0)qi=k}
+  toast(hid?'Больше не показываем «'+hid+'» в подборках':'Постараемся такое не включать');
+  paint();if(playing)next(false)}
 const cur=()=>Q[qi]||null;
 
 /* ---------- скачанная музыка (офлайн) ----------
    Файлы, обложки и данные трека лежат в Cache Storage («exg-dl-v1») — не стираются при выходе из аккаунта.
    Скачанный трек играет с устройства (без трафика); без интернета доступна только «Моя волна» — она крутит скачанное вперемешку. */
-const offline=()=>{try{return NET.off||NET.srv||navigator.onLine===false}catch(e){return navigator.onLine===false}};
+const offline=()=>{try{return NET.off||navigator.onLine===false}catch(e){return navigator.onLine===false}};
 const DLN='exg-dl-v1',dlMeta=new Map(),dlBusy=new Set();
 let dlCur='';
 const dlK=(k,id)=>location.origin+'/__dl/'+k+'/'+encodeURIComponent(id);
@@ -284,24 +307,38 @@ function next(auto){
     if(rep===1||!auto)n=0;else{try{A.pause()}catch(e){}A.currentTime=0;paint();return}}
   playAt(n)}
 function prev(){if(A.currentTime>3){A.currentTime=0;return}playAt(qi>0?qi-1:(Q.length?Q.length-1:0))}
+/* «Моя волна» по смыслу: сервер читает тексты любимых песен, ИИ описывает вкус по содержанию и подбирает близкое; дизлайки и слышанное исключаются.
+   Мало лайков или сервер/ИИ недоступен — null, и волна работает как раньше (жанровые запросы). */
+let recoNote='';
+async function recoWave(append){
+  if(likes.length<3||offline())return null;
+  const seen=[...new Set(hist.map(x=>x.id).concat(append?Q.map(x=>x.id):[]))].slice(0,200);
+  try{
+    const d=await api('/music/recommend',{method:'POST',body:{likes:likes.slice(0,40).map(slim),dislikes:dis.slice(0,80).map(slim),dis_artists:disA.slice(0,60),seen}});
+    recoNote=(d&&d.profile)||'';
+    const l=((d&&d.tracks)||[]).map(norm).filter(t=>!blocked(t));return l.length>=4?l:null}
+  catch(e){return null}}
 async function loadWave(append,w){
   if(w===undefined)w=append?waveSel:null;          /* без аргумента — продолжаем текущую волну */
   document.body.classList.add('mu-loading');
   try{
-    let l;
+    let l,pers=false;
     if(w)l=await ymOr({k:'search',q:wavePick(w),limit:50});      /* тематическая волна: запрос Яндекса */
-    else{const g=GENRES[Math.floor(Math.random()*GENRES.length)][0];l=await ymOr({k:'search',q:GQ[g]||'русские хиты',limit:50})}
-    l=shuffled(l);if(!l.length)throw new Error('empty');
+    else{
+      l=await recoWave(append);pers=!!l;
+      if(!l){const g=GENRES[Math.floor(Math.random()*GENRES.length)][0];l=await ymOr({k:'search',q:GQ[g]||'русские хиты',limit:50})}}
+    l=l.filter(x=>!blocked(x));
+    if(!pers)l=shuffled(l);if(!l.length)throw new Error('empty');
     if(append&&wave){
       const have=new Set(Q.map(x=>x.id)),f=l.filter(x=>!have.has(x.id));if(f.length>=3)l=f;
       if(qi>60){Q=Q.slice(qi-10);qi=10}
       Q=Q.concat(l);playAt(qi+1)}
-    else{wave=1;waveSel=w||null;Q=l;playAt(0);if(w)toast('Волна «'+w.t+'»')}}
+    else{wave=1;waveSel=w||null;Q=l;playAt(0);if(w)toast('Волна «'+w.t+'»');else if(pers)toast('Волна подобрана по смыслу ваших любимых песен')}}
   catch(e){document.body.classList.remove('mu-loading');
     const dl=shuffled(dlList());                   /* сервер не отвечает — молча крутим скачанное */
     if(dl.length){wave=1;waveSel=null;Q=dl;playAt(0);toast('Сервер недоступен — играет скачанное');return}
     toast('Не удалось загрузить '+(w?'волну «'+w.t+'»':'«Мою волну»'),1)}}
-function toggleLike(t){const i=likes.findIndex(x=>x.id===t.id);if(i>=0)likes.splice(i,1);else likes.unshift(t);likes=likes.slice(0,500);ls.set('mu_likes',JSON.stringify(likes));if(subsFn)subsFn();
+function toggleLike(t){const i=likes.findIndex(x=>x.id===t.id);if(i>=0)likes.splice(i,1);else{likes.unshift(t);const di=dis.findIndex(x=>x.id===t.id);if(di>=0){dis.splice(di,1);disSave()}}likes=likes.slice(0,500);ls.set('mu_likes',JSON.stringify(likes));if(subsFn)subsFn();
   $$('.mu-row').forEach(r=>{if(r.dataset.id===t.id){const b=$('.mu-lk',r);if(b)b.classList.toggle('on',isLiked(t.id))}});paint();
   toast(i>=0?'Убрано из любимого':'Добавлено в любимое')}
 /* ---------- фоновое воспроизведение и управление из шторки/экрана блокировки ----------
@@ -559,7 +596,7 @@ const FULL=`<div id="muFull"><div class="bgc"></div><div class="mf-sc">
 <section class="mf-p1">
 <div class="mf-top"><button class="ib" data-a="close" aria-label="Свернуть">${IC.chevd}</button><small>BAZAR WAVE</small><button class="ib sleep" data-a="sleep" aria-label="Таймер сна">${MI.moon}<i></i></button></div>
 <div class="mf-art"><div class="flip" data-a="flip" role="button" aria-label="Показать текст песни"><div class="face fr"><span class="cvh"></span><span class="fl-hint">${MI.lyr}Текст</span></div><div class="face bk"><div class="ly" data-ly="1"></div><button class="fl-back" data-a="flipb" aria-label="Вернуть обложку">${IC.close}</button></div></div></div>
-<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="share" aria-label="Поделиться">${MI.share}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button></div>
+<div class="mf-info"><div class="mu-ti"><b></b><small></small></div><button class="mu-lk" data-a="dl" aria-label="Скачать для офлайна">${MI.dl}</button><button class="mu-lk" data-a="share" aria-label="Поделиться">${MI.share}</button><button class="mu-lk" data-a="topf" aria-label="В профиль">${IC.plus}</button><button class="mu-lk" data-a="dis" aria-label="Не нравится">${MI.dis}</button><button class="mu-lk" data-a="like" aria-label="Нравится">${IC.heart}</button></div>
 <div class="mf-seek"><input type="range" min="0" max="1000" value="0" aria-label="Перемотка"><div><span class="tc">0:00</span><span class="td">0:00</span></div></div>
 <div class="mf-ctl"><button class="sm" data-a="shuf" aria-label="Вперемешку">${MI.shuf}</button><button data-a="prev" aria-label="Назад">${MI.prev}</button><button class="pp" data-a="pp" aria-label="Пуск/пауза"></button><button data-a="next" aria-label="Дальше">${MI.next}</button><button class="sm" data-a="rep" aria-label="Повтор">${MI.rep}</button></div>
 <div class="mf-nx"></div>
@@ -586,6 +623,7 @@ function bindUi(app){
     else if(a==='up')sc.scrollTo({top:0,behavior:'smooth'});
     else if(a==='lyretry'){LY.id=null;ensureLy()}
     else if(a==='like'){const t=cur();if(t)toggleLike(t)}
+    else if(a==='dis'){const t=cur();if(t)toggleDislike(t)}
     else if(a==='dl'){const t=cur();if(t)dlToggle(t)}
     else if(a==='topf'){const t=cur();if(t)addToProfile(t)}
     else if(a==='share'){const t=cur();if(t&&typeof WV!=='undefined')WV.shareTrack(t)}
@@ -638,6 +676,7 @@ function paint(){
     const n=Q[qi+1];$('.mf-nx',full).textContent=n?'Дальше: '+n.t+' — '+n.a:'';
     progress()}
   $('[data-a=like]',full).classList.toggle('on',isLiked(t.id));
+  $('[data-a=dis]',full).classList.toggle('on',isDis(t.id));
   {const db=$('[data-a=dl]',full),has=dlHas(t.id),bz=dlBusy.has(t.id);db.classList.toggle('on',has);db.classList.toggle('busy',bz);db.style.display=t.src?'none':'';
    const h=bz?'<span class="mu-aid"></span>':has?MI.ok:MI.dl;if(db._h!==h){db._h=h;db.innerHTML=h}db.setAttribute('aria-label',has?'Убрать из скачанного':'Скачать для офлайна')}
   $('[data-a=topf]',full).style.display=t.src?'none':'';

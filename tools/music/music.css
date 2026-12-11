@@ -681,3 +681,7 @@ body.mu-playing #muLove .fx-rot{animation-play-state:running}
   background:linear-gradient(to top,rgba(255,255,255,.2),rgba(255,255,255,0))}
 @keyframes fxDrop{0%{opacity:0;transform:translateY(0) scale(.5)}9%{opacity:1;transform:translateY(0) scale(1)}34%{opacity:1;transform:translateY(0) scale(1)}86%{opacity:.95}100%{opacity:0;transform:translateY(var(--dy,0)) scaleY(1.22)}}
 @media (prefers-reduced-motion:reduce){#muLove.in,#muLove.in .fx-cv,#muLove .fx-w.on{animation:none}#muLove .fx-rot{animation:none}#muLove .fx-dr{display:none}}
+
+/* «Не нравится» в полноэкранном плеере */
+.mf-info .mu-lk[data-a=dis].on{color:#ff6b6b}
+.mf-info .mu-lk[data-a=dis].on svg{fill:currentColor}
