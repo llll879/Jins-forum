@@ -91,6 +91,8 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -303,6 +305,63 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean has(String kind) {
             return granted(kind);
+        }
+
+        /** Громкая связь в звонке: on=true — динамик, on=false — разговорный динамик / гарнитура (как решит система). */
+        @JavascriptInterface
+        public void setSpeaker(final boolean on) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                        am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            if (on) {
+                                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                                        am.setCommunicationDevice(d);
+                                        break;
+                                    }
+                                }
+                            } else {
+                                am.clearCommunicationDevice();
+                            }
+                        } else {
+                            am.setSpeakerphoneOn(on);
+                        }
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** Подключена ли гарнитура (проводная / Bluetooth / USB) — тогда по умолчанию звук не уводим на динамик. */
+        @JavascriptInterface
+        public boolean headset() {
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || t == AudioDeviceInfo.TYPE_USB_HEADSET) return true;
+                }
+            } catch (Exception ignored) { }
+            return false;
+        }
+
+        /** Звонок закончился — вернуть звук в обычный режим. */
+        @JavascriptInterface
+        public void callAudioEnd() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                        if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+                        else am.setSpeakerphoneOn(false);
+                        am.setMode(AudioManager.MODE_NORMAL);
+                    } catch (Exception ignored) { }
+                }
+            });
         }
 
         /** kinds — через запятую: mic,cam,notif. Результат придёт в window.__exgPermDone(id, ok). */
