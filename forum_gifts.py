@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS forum_gift_log(
     id SERIAL PRIMARY KEY, item_id INT NOT NULL, from_id BIGINT NOT NULL, to_id BIGINT NOT NULL, kind TEXT NOT NULL,
     at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS forum_gift_log_from_idx ON forum_gift_log(from_id, at DESC);
+CREATE TABLE IF NOT EXISTS forum_msg_gifts(
+    msg_id BIGINT PRIMARY KEY REFERENCES direct_messages(id) ON DELETE CASCADE, item_id INT NOT NULL, kind TEXT NOT NULL DEFAULT 'send');
 """
 
 # фоны экземпляров: (код, название, цвет 1, цвет 2, вес выпадения)
@@ -148,6 +150,38 @@ async def mint(slug, creator, to, note):
     return iid
 
 
+async def chat_card(frm, to, iid, kind="send"):
+    """Подарок появляется в личном чате карточкой: красивый пузырь с картинкой, номером и подписью.
+    Это обычное сообщение (видно в списке чатов и пушах), к которому привязан экземпляр подарка."""
+    try:
+        r = await P().fetchrow("SELECT slug FROM forum_gift_items WHERE id=$1", iid)
+        g = _CAT["items"].get(r["slug"]) if r else None
+        if not g:
+            return
+        body = ("🎁 Передан подарок · " if kind == "transfer" else "🎁 Подарок · ") + g["title"]
+        mid = await P().fetchval("INSERT INTO direct_messages(sender_id,recipient_id,body) VALUES($1,$2,$3) RETURNING id", frm, to, body)
+        await P().execute("INSERT INTO forum_msg_gifts(msg_id,item_id,kind) VALUES($1,$2,$3)", mid, iid, kind)
+        F.push_dm_all(frm, to, None, body, None, None)
+    except Exception:
+        log.exception("gift chat card failed")
+
+
+async def msg_gifts(msg_ids):
+    """{id сообщения: карточка подарка} для списка сообщений чата."""
+    if not msg_ids:
+        return {}
+    rows = await P().fetch(
+        """SELECT g.msg_id, g.kind AS mkind, i.* FROM forum_msg_gifts g JOIN forum_gift_items i ON i.id=g.item_id WHERE g.msg_id=ANY($1::bigint[])""", list(msg_ids))
+    out = {}
+    for r in rows:
+        j = _item_json(r)
+        if j:
+            j["kind"] = r["mkind"]
+            j.pop("hidden", None)
+            out[r["msg_id"]] = j
+    return out
+
+
 @api
 async def a_catalog(request):
     me = request["fuid"]
@@ -195,6 +229,7 @@ async def a_send(request):
         raise FErr(429, "limit", "Лимит подарков на сегодня исчерпан — попробуйте завтра")
     iid = await mint(slug, me, to, note)
     await F.notify(to, "gift", me)
+    await chat_card(me, to, iid, "send")
     r = await P().fetchrow("SELECT * FROM forum_gift_items WHERE id=$1", iid)
     return J({"item": _item_json(r), "left": await _actions_left(me)})
 
@@ -215,6 +250,7 @@ async def a_transfer(request):
                 raise FErr(404, "not_found", "Это не ваш подарок")
             await c.execute("INSERT INTO forum_gift_log(item_id,from_id,to_id,kind) VALUES($1,$2,$3,'transfer')", iid, me, to)
     await F.notify(to, "gift", me)
+    await chat_card(me, to, iid, "transfer")
     return J({"ok": True, "left": await _actions_left(me)})
 
 
