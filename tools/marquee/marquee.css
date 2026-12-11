@@ -1,0 +1,7 @@
+/* ===== Бегущая строка вместо «…» (tools/marquee/marquee.js) =====
+   Во всех стилях текст, который раньше обрезался многоточием, теперь помечен --mq:1 и text-overflow:clip.
+   Если надпись не влезает, движок запускает у неё анимацию text-indent: пауза → текст уезжает влево
+   (без точек) → появляется справа и доезжает до места → пауза → и так по кругу. */
+.mq-on{text-overflow:clip!important}
+.mq-fade{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}
+/* пока текст стоит и не влезает — просто обрезан, без точек */
