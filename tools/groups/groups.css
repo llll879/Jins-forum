@@ -1,5 +1,5 @@
 /* ---------- группы, каналы, стикеры, упоминания (tools/groups/groups.css) ---------- */
-.snm{align-self:flex-start;font-size:0.7812rem;font-weight:700;margin:7px 0 2px 12px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snm{align-self:flex-start;font-size:0.7812rem;font-weight:700;margin:7px 0 2px 12px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:clip;--mq:1;white-space:nowrap}
 .mrow.me .snm{display:none}
 a.mn{color:var(--acc);font-weight:600;text-decoration:none}
 a.mn.me{background:var(--acc-soft);border-radius:6px;padding:0 3px}
