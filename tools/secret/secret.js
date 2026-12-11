@@ -125,7 +125,7 @@ async function viewChat(el,id){
   const me=S.me.id;let list=(await api('/secret/list')).chats,c=list.find(x=>x.id===id);
   if(!c){el.innerHTML=`${head('Секретный чат','',"location.hash='#/chats'")}${emptyBox('find','Чат не найден или закрыт')}`;return}
   let st=await getSt(id);
-  const hdr=`<div class="chat-h"><button class="ib round" onclick="location.hash='#/chats'">${IC.back}</button><div style="flex:1;display:flex;align-items:center;gap:12px;min-width:0" data-href="#/u/${c.peer.id}">${av(c.peer,'m')}<div style="min-width:0"><b class="sc-t"><span class="sc-lk">${LOCK}</span>${esc(c.peer.name)}</b><small class="sc-s" style="display:block;color:var(--dim)">Секретный чат</small></div></div><button class="ib" id="scM" type="button" aria-label="Меню">${IC.more}</button></div>`;
+  const hdr=`<div class="chat-h"><button class="ib round" onclick="location.hash='#/chats'">${IC.back}</button><div class="chp" data-href="#/u/${c.peer.id}">${av(c.peer,'m')}<div class="chn"><b class="sc-t"><span class="sc-lk">${LOCK}</span>${esc(c.peer.name)}</b><small class="sc-s">Секретный чат</small></div></div><div class="chr"><button class="ib" id="scM" type="button" aria-label="Меню">${IC.more}</button></div></div>`;
   const note=(title,txt,btns)=>{el.innerHTML=`<div class="chat">${hdr}<div class="sc-note"><span class="sc-big">${LOCK}</span><h3>${title}</h3><p>${txt}</p>${btns||''}</div></div>`;wireMenu()};
   const closeChat=async()=>{if(!await confirmBox('Закрыть секретный чат? Все сообщения удалятся у обоих, ключи будут стёрты.'))return;
     try{await post_('/secret/close',{id});await delSt(id);location.hash='#/chats'}catch(e){toast(e.message,1)}};
