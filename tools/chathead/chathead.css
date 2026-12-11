@@ -1,0 +1,25 @@
+/* ===== Шапка чата в стиле «пилюль»: круглая «назад» · пилюля с аватаром и именем · пилюля «звонок + ⋮» ===== */
+.chat-h [hidden]{display:none!important}
+.chat-h{gap:8px;padding:calc(10px + var(--safe-t)) 10px 8px;border-bottom:0;align-items:center}
+.chat-h>.ib.round{width:46px;height:46px}
+.chat-h .chp{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;height:46px;box-sizing:border-box;padding:3px 16px 3px 3px;border-radius:999px;background:rgba(20,18,30,.55);border:1px solid var(--line2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;color:var(--txt)}
+[data-theme=light] .chat-h .chp,[data-theme=light] .chat-h .chr{background:rgba(255,255,255,.75)}
+.chat-h .chp .av{width:38px;height:38px;font-size:16px}
+.chat-h .chn{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.chat-h .chn b,.chat-h .chn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;--mq:1;min-width:0}
+.chat-h .chn b{font-size:.9688rem;font-weight:600}
+.chat-h .chn small{font-size:.75rem;color:var(--dim)}
+.chat-h .chr{flex:none;display:flex;align-items:center;height:46px;box-sizing:border-box;padding:0 3px;border-radius:999px;background:rgba(20,18,30,.55);border:1px solid var(--line2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.chat-h .chr .ib{width:40px;height:40px}
+.chat-h .chr .ib svg{width:22px;height:22px}
+.chat-h .chx{display:none}
+@media(max-width:430px){.chat-h{gap:8px;padding-left:10px;padding-right:10px}.chat-h>.ib.round{width:46px;height:46px}.chat-h .chr .ib{width:40px;height:40px}}
+/* iOS */
+[data-theme=ios] .chat-h{padding:calc(8px + var(--safe-t)) 10px 8px}
+[data-theme=ios] .chat-h>.ib.round{width:40px;height:40px}
+[data-theme=ios] .chat-h .chp,[data-theme=ios] .chat-h .chr{height:40px;background:var(--fill);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=ios] .chat-h .chp .av{width:34px;height:34px}
+[data-theme=ios] .chat-h .chr .ib{width:36px;height:36px}
+/* XP */
+[data-theme=xp] .chat-h .chp,[data-theme=xp] .chat-h .chr{border-radius:4px;background:linear-gradient(180deg,#fff,#ece9d8);border:1px solid #7f9db9}
+[data-theme=xp] .chat-h .chp .av{border-radius:3px}
