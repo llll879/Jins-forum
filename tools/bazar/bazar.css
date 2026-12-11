@@ -151,7 +151,7 @@ body{overflow-wrap:break-word;word-break:normal}
 .btn svg,.pill svg,.tab svg,.chip svg{flex:none}
 nav.bar{align-items:stretch}
 nav.bar button{min-width:0;padding-left:2px;padding-right:2px;line-height:1.15}
-nav.bar button>span,nav.bar button>small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.bar button>span,nav.bar button>small{max-width:100%;overflow:hidden;text-overflow:clip;--mq:1;white-space:nowrap}
 .searchpill{min-height:60px;height:auto;padding-top:.3rem;padding-bottom:.3rem}
 .searchpill .sp-l{min-width:0;height:auto}
 #view{padding-bottom:calc(6rem + var(--safe-b))}
