@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>BAZAR</title>
 <link rel="icon" type="image/png" href="{{img:logo-sm}}" id="appIcon"><link rel="apple-touch-icon" href="{{img:logo-sm}}" id="appIconT">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=optional">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* ===== BAZAR · чёрный минимализм =====
    Базовые стили ниже + слой tools/bazar/bazar.css в конце (он задаёт финальный вид).
@@ -37,9 +37,6 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 [data-theme=light] #app::after{display:none}
 #view{flex:1;position:relative;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:96px;scrollbar-width:none}
 #view::-webkit-scrollbar{display:none}
-#nav,#netBar{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-img,video{-webkit-user-drag:none}
-#view img:not([src]){visibility:hidden}
 
 /* кнопки-иконки */
 .ib{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--txt);flex:none}
@@ -1027,10 +1024,11 @@ mark.sm.cur{background:#ffd65a;color:#1b1630;box-shadow:0 0 0 2px rgba(255,214,9
   .kc-grid{max-width:1100px;width:100%;margin:0 auto}
 }
 .kc-bar{flex:none;display:flex;justify-content:center;gap:12px;padding:8px 12px calc(18px + var(--safe-b))}
+@media (max-width:430px){.kc-bar{gap:8px;padding-left:8px;padding-right:8px}.kc-bar .kc-b{width:50px;height:50px}}
 .kc-b{width:56px;height:56px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .kc-b svg{width:24px;height:24px}
 .kc-b[hidden]{display:none}
-.kc-b.off{background:#f4f2fb;color:#17141f}
+.kc-b.off,.kc-b.on{background:#f4f2fb;color:#17141f}
 .kc-b.end,.kc-b.dec{background:#e5384b;border-color:transparent}
 .kc-b.end svg,.kc-b.dec svg{transform:rotate(135deg)}
 .kc-b.acc{background:#2fbf85;border-color:transparent}
@@ -1568,15 +1566,15 @@ const DB=(()=>{let p=null;
 let lastMut=0,SOFTR=false,srT=0;
 /* «сначала показать, потом уточнить»: эти GET отдаются из кэша мгновенно, а свежий ответ сервера догружается в фоне */
 const SWR=/^\/(boot|me|feed|boards?|post|user|notifs|chats|x\/profile|x\/reviews|saved|groups\/info|groups\/board)(\?|$)/;
-const NET={off:false,srv:false,stale:false,tm:0},DBW=new Map(),NOCACHE=/^\/(ping|auth\/|calls\/|music\/stream)/;
+const NET={off:false,stale:false,tm:0},DBW=new Map(),NOCACHE=/^\/(ping|auth\/|calls\/|music\/stream)/;
 {const bar=document.createElement('div');bar.id='netBar';bar.setAttribute('role','status');bar.innerHTML='<i></i>Соединение…';document.body.appendChild(bar)}
 const busyView=()=>/^#\/(c|g|new|edit|edit-profile)(\/|$)/.test(location.hash);
 function netSet(off){
-  if(NET.off===off){if(!off&&NET.stale){NET.stale=false;if(!busyView())softRefresh(rid)}return}NET.off=off;document.documentElement.classList.toggle('net-off',off);
+  if(NET.off===off)return;NET.off=off;document.documentElement.classList.toggle('net-off',off);
   try{MU.net()}catch(e){}
   clearTimeout(NET.tm);
   if(off)NET.tm=setTimeout(netProbe,3000);
-  else if(NET.stale){NET.stale=false;if(!busyView())softRefresh(rid)}}
+  else if(NET.stale){NET.stale=false;if(!busyView())render()}}
 async function netProbe(){
   if(!NET.off)return;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r.ok){netSet(false);return}}catch(e){}
@@ -1596,8 +1594,8 @@ async function api(path,o={}){const h={};if(S.token)h.Authorization='Bearer '+S.
   let r,ctl,tm;
   try{if(get&&typeof AbortController==='function'){ctl=new AbortController();opt.signal=ctl.signal;tm=setTimeout(()=>ctl.abort(),/music\/search/.test(path)?30000:18000)}
     r=await fetch(BASE+'/forum/api'+path,opt);clearTimeout(tm)}
-  catch(e){clearTimeout(tm);NET.srv=true;if(navigator.onLine===false)netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
-  NET.srv=false;netSet(false);if(!get)lastMut=Date.now();
+  catch(e){clearTimeout(tm);netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
+  netSet(false);if(!get)lastMut=Date.now();
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401&&S.token){logout(true);throw new Error('Нужно войти заново')}
   if(!r.ok){const er=new Error(d.message||d.error||('Ошибка '+r.status));er.code=d.error;throw er}
@@ -2964,6 +2962,7 @@ const KI={
  camOff:I('<rect x="3" y="6.5" width="13" height="11" rx="3"/><path d="m16 11 5-3v8l-5-3zM4 4l16 16"/>'),
  add:I('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>'),
  screen:I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/>'),
+ spk:I('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
  flip:I('<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>'),
  down:I('<path d="m6 9 6 6 6-6"/>'),
  check:I('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
@@ -3025,6 +3024,12 @@ const CALL=(()=>{
         +`<button class="kc-b dec" data-a="dec" type="button" aria-label="Отклонить">${KI.phone}</button>${x.video?`<button class="kc-b acc" data-a="accv" type="button" aria-label="Принять с видео">${KI.cam}</button>`:''}<button class="kc-b acc" data-a="acc" type="button" aria-label="Принять">${KI.phone}</button></div>`}).join('')}
   function rejoinCard(id){ring[id]={call:id,rejoin:true};cardsPaint();setTimeout(()=>{if(ring[id]&&ring[id].rejoin){delete ring[id];cardsPaint()}},40000)}
 
+  /* ----- громкая связь (только в Android-приложении: мост ExgNative.setSpeaker) ----- */
+  const spkOk=()=>{const N=window.ExgNative;return !!(N&&typeof N.setSpeaker==='function')};
+  const spkHead=()=>{try{return spkOk()&&typeof window.ExgNative.headset==='function'&&!!window.ExgNative.headset()}catch(e){return false}};
+  function spkApply(){if(C&&spkOk())try{window.ExgNative.setSpeaker(!!C.spk)}catch(e){}}
+  function toggleSpk(){if(!C)return;C.spk=!C.spk;spkApply();paint()}
+
   /* ----- свой звук / видео ----- */
   const AUD={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
   const VID=f=>({facingMode:f||'user',width:{ideal:960},height:{ideal:540},frameRate:{ideal:24}});
@@ -3055,11 +3060,11 @@ const CALL=(()=>{
   function open(r,L){
     const cs=r.call;
     C={id:cs.id,kind:cs.kind,gid:cs.gid,title:cs.title,ice:r.ice,peers:{},users:{},parts:{},inv:{},early:{},sig:{},sigP:Promise.resolve(),sigT:0,local:L,
-       mic:true,cam:!!L.video,scr:false,face:'user',out:!r.peers.length,live:false,t0:0,min:false};
+       mic:true,cam:!!L.video,scr:false,face:'user',spk:!!L.video&&!spkHead(),out:!r.peers.length,live:false,t0:0,min:false};
     cs.parts.forEach(p=>{C.users[p.user.id]=p.user;C.parts[p.user.id]={muted:p.muted,video:p.video,screen:p.screen}});
     cs.inv.forEach(u=>{C.users[u.id]=u;C.inv[u.id]=u});
     delete ring[cs.id];cardsPaint();
-    build();r.peers.forEach(uid=>connect(uid,true));
+    build();spkApply();r.peers.forEach(uid=>connect(uid,true));
     paint();ringSync();lock();tmT=setInterval(tick,1000);lvT=setInterval(levels,250);tick();sendState();
     if(st.gb)st.gb.draw()}
 
@@ -3142,9 +3147,9 @@ const CALL=(()=>{
     const el=document.createElement('div');el.className='kc';
     const canScr=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!/Android|iPhone|iPad/i.test(navigator.userAgent);
     el.innerHTML=`<div class="kc-top"><button class="ib round" data-a="min" type="button" aria-label="Свернуть">${KI.down}</button><div class="kc-ti"><b id="kcT"></b><small id="kcS"></small></div><span style="width:42px"></span></div><div class="kc-grid" id="kcG"></div>`
-      +`<div class="kc-bar"><button class="kc-b" data-a="mic" id="kcMic" type="button" aria-label="Микрофон"></button><button class="kc-b" data-a="cam" id="kcCam" type="button" aria-label="Камера"></button><button class="kc-b" data-a="flip" id="kcFlip" type="button" aria-label="Перевернуть камеру" hidden>${KI.flip}</button>${canScr?`<button class="kc-b" data-a="scr" id="kcScr" type="button" aria-label="Показать экран">${KI.screen}</button>`:''}<button class="kc-b" data-a="add" type="button" aria-label="Добавить человека">${KI.add}</button><button class="kc-b end" data-a="end" type="button" aria-label="Завершить">${KI.phone}</button></div>`;
+      +`<div class="kc-bar"><button class="kc-b" data-a="mic" id="kcMic" type="button" aria-label="Микрофон"></button><button class="kc-b" data-a="cam" id="kcCam" type="button" aria-label="Камера"></button><button class="kc-b" data-a="flip" id="kcFlip" type="button" aria-label="Перевернуть камеру" hidden>${KI.flip}</button>${spkOk()?`<button class="kc-b" data-a="spk" id="kcSpk" type="button" aria-label="Громкая связь">${KI.spk}</button>`:''}${canScr?`<button class="kc-b" data-a="scr" id="kcScr" type="button" aria-label="Показать экран">${KI.screen}</button>`:''}<button class="kc-b" data-a="add" type="button" aria-label="Добавить человека">${KI.add}</button><button class="kc-b end" data-a="end" type="button" aria-label="Завершить">${KI.phone}</button></div>`;
     el.onclick=ev=>{$$('#kcAud audio').forEach(a=>{try{a.play().catch(()=>{})}catch(e){}});const b=ev.target.closest('[data-a]');if(!b)return;
-      ({min:()=>setMin(true),mic:toggleMic,cam:toggleCam,flip:flipCam,scr:toggleScr,add:pick,end:hangup})[b.dataset.a]()};
+      ({min:()=>setMin(true),mic:toggleMic,cam:toggleCam,flip:flipCam,spk:toggleSpk,scr:toggleScr,add:pick,end:hangup})[b.dataset.a]()};
     document.body.appendChild(el);C.el=el;
     const pl=document.createElement('button');pl.className='kc-pill';pl.type='button';pl.hidden=true;pl.innerHTML=`${KI.phone}<span></span>`;pl.onclick=()=>setMin(false);document.body.appendChild(pl);C.pill=pl}
   function setMin(on){if(!C)return;C.min=on;C.el.classList.toggle('min',on);C.pill.hidden=!on;if(!on)paint()}
@@ -3170,6 +3175,7 @@ const CALL=(()=>{
     m.innerHTML=C.mic?KI.mic:KI.micOff;m.classList.toggle('off',!C.mic);
     c.innerHTML=C.cam?KI.cam:KI.camOff;c.classList.toggle('off',!C.cam);
     f.hidden=!(C.cam&&!C.scr);if(s)s.classList.toggle('off',C.scr);
+    const k=$('#kcSpk',C.el);if(k)k.classList.toggle('on',!!C.spk);
     tick()}
   function tick(){
     if(!C||!C.el)return;const o=others();let s;
@@ -3213,6 +3219,7 @@ const CALL=(()=>{
     const c=C;if(!c)return;C=null;clearInterval(tmT);clearInterval(lvT);clearTimeout(c.sigT);
     Object.keys(c.peers).forEach(u=>{const p=c.peers[u];try{p.pc.close()}catch(e){}clearTimeout(p.rt);if(p.au)p.au.remove()});
     stopL(c.local);if(c.el)c.el.remove();if(c.pill)c.pill.remove();
+    try{const N=window.ExgNative;if(N&&typeof N.callAudioEnd==='function')N.callAudioEnd()}catch(e){}
     ringSync();unlock();if(st.gb)st.gb.draw()}
   async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
   function unlock(){try{wl&&wl.release()}catch(e){}wl=null}
@@ -3340,15 +3347,12 @@ function lpaneRefresh(){const lp=$('#lpane');if(!DESK()||!lp||!$('.lp-in',lp))re
 if(DQ.addEventListener)DQ.addEventListener('change',()=>{const rl=$('#rail');if(rl)rl.dataset.ok='';if(S.me)render()});
 let rid=0;
 /* тихо перерисовать экран свежими данными: без спиннера и анимации, с тем же скроллом; не трогаем чаты, формы и то, что человек набирает */
-let lastTouchT=0,lastSoftT=0;
-['pointerdown','touchstart','touchmove','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{lastTouchT=Date.now()},{capture:true,passive:true}));
 function softRefresh(rv){clearTimeout(srT);srT=setTimeout(()=>{
   if(rv!==rid||busyView()||!S.me)return;
-  if(Date.now()-lastTouchT<1500){softRefresh(rv);return}
   const v=$('#view');if(!v||v.scrollTop>400)return;
   const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
   if([...document.querySelectorAll('#view textarea,#view input')].some(x=>x.value&&x.type!=='checkbox'&&x.type!=='radio'))return;
-  lastSoftT=Date.now();SOFTR=true;render()},Math.max(150,4000-(Date.now()-lastSoftT)))}
+  SOFTR=true;render()},150)}
 let enT=0;
 async function render(){
   const app=$('#app');const soft=SOFTR;SOFTR=false;const my=++rid;clearInterval(chatT);applyTheme();LOCAL_URLS.splice(0).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
