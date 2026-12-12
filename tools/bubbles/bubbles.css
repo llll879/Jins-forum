@@ -1,0 +1,19 @@
+/* ===== BAZAR · пузыри сообщений с «хвостиком», время и галочки внутри пузыря =====
+   Подключается после bazar.css и до xp/ios. Свои стили чата (chatstyle), темы XP и iOS главнее: там хвостик скрыт. */
+:where(.mrow) .msg{--bb:color-mix(in srgb,var(--txt) 9%,var(--bg));position:relative;display:flow-root;padding:8px 12px 6px;border:0;border-radius:18px 18px 18px 0;background:var(--bb);line-height:1.38;-webkit-backdrop-filter:none;backdrop-filter:none}
+:where(.mrow) .msg.me{--bb:#f2f2f2;border-radius:18px 18px 0 18px;background:var(--bb);color:#000}
+:where(.mrow) .msg.mm{display:block;padding:4px;border-radius:18px 18px 18px 0}
+:where(.mrow) .msg.me.mm{border-radius:18px 18px 0 18px}
+/* хвостик */
+.mrow .msg:not(.mm)::after{content:"";position:absolute;bottom:0;left:-8.5px;width:9px;height:14px;background:var(--bb);transform:scaleX(-1);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'><path d='M0 0C0 8 2 12.4 9 14H0Z'/></svg>") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'><path d='M0 0C0 8 2 12.4 9 14H0Z'/></svg>") center/100% 100% no-repeat}
+.mrow .msg.me:not(.mm)::after{left:auto;right:-8.5px;transform:none}
+[data-theme=xp] .msg::after,[data-theme=ios] .msg::after,[data-cs] .msg::after,[data-cs-out] .msg::after,[data-cs-in] .msg::after{display:none!important}
+/* время и галочки — справа внизу, в одной строке с последней строкой текста */
+:where(.mrow) .msg:not(.mm)>small{float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -2px 12px;font-size:.6875rem;line-height:1;white-space:nowrap;text-align:right}
+.mrow .msg>small{opacity:1!important}
+.msg small .tm{opacity:.6}
+.msg small .tk{width:17px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.msg small .tk.rd{opacity:1}
+.stt .tk{width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}
