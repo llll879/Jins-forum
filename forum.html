@@ -2180,6 +2180,25 @@ nav.bar button{font-size:min(.9375rem,3.7vw)}
 nav.bar button{font-size:min(.875rem,3.4vw)}
 nav.bar .plus{margin:0 2px}
 .av.sup{font-size:12px}
+/* ===== BAZAR · пузыри сообщений с «хвостиком», время и галочки внутри пузыря =====
+   Подключается после bazar.css и до xp/ios. Свои стили чата (chatstyle), темы XP и iOS главнее: там хвостик скрыт. */
+:where(.mrow) .msg{--bb:color-mix(in srgb,var(--txt) 9%,var(--bg));position:relative;display:flow-root;padding:8px 12px 6px;border:0;border-radius:18px 18px 18px 0;background:var(--bb);line-height:1.38;-webkit-backdrop-filter:none;backdrop-filter:none}
+:where(.mrow) .msg.me{--bb:#f2f2f2;border-radius:18px 18px 0 18px;background:var(--bb);color:#000}
+:where(.mrow) .msg.mm{display:block;padding:4px;border-radius:18px 18px 18px 0}
+:where(.mrow) .msg.me.mm{border-radius:18px 18px 0 18px}
+/* хвостик */
+.mrow .msg:not(.mm)::after{content:"";position:absolute;bottom:0;left:-8.5px;width:9px;height:14px;background:var(--bb);transform:scaleX(-1);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'><path d='M0 0C0 8 2 12.4 9 14H0Z'/></svg>") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'><path d='M0 0C0 8 2 12.4 9 14H0Z'/></svg>") center/100% 100% no-repeat}
+.mrow .msg.me:not(.mm)::after{left:auto;right:-8.5px;transform:none}
+[data-theme=xp] .msg::after,[data-theme=ios] .msg::after,[data-cs] .msg::after,[data-cs-out] .msg::after,[data-cs-in] .msg::after{display:none!important}
+/* время и галочки — справа внизу, в одной строке с последней строкой текста */
+:where(.mrow) .msg:not(.mm)>small{float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -2px 12px;font-size:.6875rem;line-height:1;white-space:nowrap;text-align:right}
+.mrow .msg>small{opacity:1!important}
+.msg small .tm{opacity:.6}
+.msg small .tk{width:17px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.msg small .tk.rd{opacity:1}
+.stt .tk{width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}
 /* ===== Шапка чата в стиле «пилюль»: круглая «назад» · пилюля с аватаром и именем · пилюля «звонок + ⋮» ===== */
 .chat-h [hidden]{display:none!important}
 .chat-h{gap:8px;padding:calc(10px + var(--safe-t)) 10px 8px;border-bottom:0;align-items:center}
@@ -4412,9 +4431,18 @@ function netSet(off){
   clearTimeout(NET.tm);
   if(off)NET.tm=setTimeout(netProbe,3000);
   else if(NET.stale){NET.stale=false;if(!busyView())render()}}
+let nfBusy=false;
+async function netFail(){
+  if(navigator.onLine===false){netSet(true);return}
+  if(nfBusy||NET.off)return;nfBusy=true;
+  try{for(let i=0;i<3;i++){
+    try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r)return}catch(e){}
+    await new Promise(r=>setTimeout(r,2000))}
+    netSet(true)}
+  finally{nfBusy=false}}
 async function netProbe(){
   if(!NET.off)return;
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r.ok){netSet(false);return}}catch(e){}
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r){netSet(false);return}}catch(e){}
   if(NET.off)NET.tm=setTimeout(netProbe,4000)}
 addEventListener('online',()=>{if(NET.off){clearTimeout(NET.tm);netProbe()}});
 addEventListener('offline',()=>netSet(true));
@@ -4431,7 +4459,7 @@ async function api(path,o={}){const h={};if(S.token)h.Authorization='Bearer '+S.
   let r,ctl,tm;
   try{if(get&&typeof AbortController==='function'){ctl=new AbortController();opt.signal=ctl.signal;tm=setTimeout(()=>ctl.abort(),/music\/search/.test(path)?30000:18000)}
     r=await fetch(BASE+'/forum/api'+path,opt);clearTimeout(tm)}
-  catch(e){clearTimeout(tm);netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
+  catch(e){clearTimeout(tm);const slow=!!(ctl&&ctl.signal.aborted);if(!slow)netFail();const c=await cached();if(c)return c.d;throw new Error(slow?'Сервер долго отвечает. Попробуйте ещё раз':'Нет соединения. Проверьте интернет')}
   netSet(false);if(!get)lastMut=Date.now();
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401&&S.token){logout(true);throw new Error('Нужно войти заново')}
@@ -5575,7 +5603,8 @@ async function viewChat(el,peer,G){
   const byId=id=>cur.find(x=>Number(x.id)===Number(id));
   const nameOf=m=>G?((users[m.uid]||{}).name||'Участник'):pname;
   const prev=m=>m?(m.sticker?'🖼 Стикер':m.body?m.body.replace(/:em\d+:/g,'🙂'):(m.voice?'🎤 Голосовое сообщение':m.note?'📹 Видеосообщение':m.file?(m.file.kind==='image'?(m.file.gif?'GIF':'📷 Фото'):m.file.kind==='video'?'🎬 Видео':'📎 '+m.file.name):'')):'';
-  const tick=m=>(m.pinned?'📌 ':'')+(m.edited?'изм. ':'')+clock(m.ts)+(m.tmp&&m.state==='send'?' <i class="sti"></i>':m.tmp&&m.state==='fail'?' ⚠ не отправлено':m.mine?(m.read?' ✓✓':' ✓'):'');
+  const TK1='<svg class="tk sd" viewBox="0 0 17 11" aria-label="отправлено"><path d="M1 5.9 4.3 9.2 9.6 1.7"/></svg>',TK2='<svg class="tk rd" viewBox="0 0 17 11" aria-label="прочитано"><path d="M1 5.9 4.3 9.2 9.6 1.7M8.4 9.2 14.8 1.7"/></svg>';
+  const tick=m=>(m.pinned?'📌 ':'')+(m.edited?'изм. ':'')+'<span class="tm">'+clock(m.ts)+'</span>'+(m.tmp&&m.state==='send'?' <i class="sti"></i>':m.tmp&&m.state==='fail'?' ⚠ не отправлено':m.mine?(m.read?TK2:TK1):'');
   const quoteHtml=(m,solo)=>{if(!m.reply)return'';const r=m.reply;return `<div class="rq${r.gone?' gone':''}${solo?' solo':''}" data-rq="${r.id}"><b>${esc(r.gone?'Ответ':(r.mine?'Вы':(r.name||pname)))}</b><span>${esc(r.text)}</span></div>`};
   const pqHtml=m=>{const q=m.post;if(!q)return'';
     if(q.gone)return `<div class="pq gone"><div class="pqt"><span class="pqa">Ответ на пост</span><b>Пост удалён</b></div></div>`;

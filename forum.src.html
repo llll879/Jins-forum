@@ -1075,6 +1075,7 @@ mark.sm.cur{background:#ffd65a;color:#1b1630;box-shadow:0 0 0 2px rgba(255,214,9
 [data-theme=xp] .pact .btn{border-radius:4px;min-height:36px}[data-theme=xp] .pact .pt{min-height:56px}
 [data-theme=ios] .pact .btn{border-radius:14px}
 {{inc:bazar/bazar.css}}
+{{inc:bubbles/bubbles.css}}
 {{inc:chathead/chathead.css}}
 {{inc:kbd/kbd.css}}
 {{inc:wave/wave.css}}
@@ -1578,9 +1579,18 @@ function netSet(off){
   clearTimeout(NET.tm);
   if(off)NET.tm=setTimeout(netProbe,3000);
   else if(NET.stale){NET.stale=false;if(!busyView())render()}}
+let nfBusy=false;
+async function netFail(){
+  if(navigator.onLine===false){netSet(true);return}
+  if(nfBusy||NET.off)return;nfBusy=true;
+  try{for(let i=0;i<3;i++){
+    try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r)return}catch(e){}
+    await new Promise(r=>setTimeout(r,2000))}
+    netSet(true)}
+  finally{nfBusy=false}}
 async function netProbe(){
   if(!NET.off)return;
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r.ok){netSet(false);return}}catch(e){}
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(BASE+'/forum/api/boot',{signal:c.signal,cache:'no-store'});clearTimeout(t);if(r){netSet(false);return}}catch(e){}
   if(NET.off)NET.tm=setTimeout(netProbe,4000)}
 addEventListener('online',()=>{if(NET.off){clearTimeout(NET.tm);netProbe()}});
 addEventListener('offline',()=>netSet(true));
@@ -1597,7 +1607,7 @@ async function api(path,o={}){const h={};if(S.token)h.Authorization='Bearer '+S.
   let r,ctl,tm;
   try{if(get&&typeof AbortController==='function'){ctl=new AbortController();opt.signal=ctl.signal;tm=setTimeout(()=>ctl.abort(),/music\/search/.test(path)?30000:18000)}
     r=await fetch(BASE+'/forum/api'+path,opt);clearTimeout(tm)}
-  catch(e){clearTimeout(tm);netSet(true);const c=await cached();if(c)return c.d;throw new Error('Нет соединения. Проверьте интернет')}
+  catch(e){clearTimeout(tm);const slow=!!(ctl&&ctl.signal.aborted);if(!slow)netFail();const c=await cached();if(c)return c.d;throw new Error(slow?'Сервер долго отвечает. Попробуйте ещё раз':'Нет соединения. Проверьте интернет')}
   netSet(false);if(!get)lastMut=Date.now();
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401&&S.token){logout(true);throw new Error('Нужно войти заново')}
@@ -2464,7 +2474,8 @@ async function viewChat(el,peer,G){
   const byId=id=>cur.find(x=>Number(x.id)===Number(id));
   const nameOf=m=>G?((users[m.uid]||{}).name||'Участник'):pname;
   const prev=m=>m?(m.sticker?'🖼 Стикер':m.body?m.body.replace(/:em\d+:/g,'🙂'):(m.voice?'🎤 Голосовое сообщение':m.note?'📹 Видеосообщение':m.file?(m.file.kind==='image'?(m.file.gif?'GIF':'📷 Фото'):m.file.kind==='video'?'🎬 Видео':'📎 '+m.file.name):'')):'';
-  const tick=m=>(m.pinned?'📌 ':'')+(m.edited?'изм. ':'')+clock(m.ts)+(m.tmp&&m.state==='send'?' <i class="sti"></i>':m.tmp&&m.state==='fail'?' ⚠ не отправлено':m.mine?(m.read?' ✓✓':' ✓'):'');
+  const TK1='<svg class="tk sd" viewBox="0 0 17 11" aria-label="отправлено"><path d="M1 5.9 4.3 9.2 9.6 1.7"/></svg>',TK2='<svg class="tk rd" viewBox="0 0 17 11" aria-label="прочитано"><path d="M1 5.9 4.3 9.2 9.6 1.7M8.4 9.2 14.8 1.7"/></svg>';
+  const tick=m=>(m.pinned?'📌 ':'')+(m.edited?'изм. ':'')+'<span class="tm">'+clock(m.ts)+'</span>'+(m.tmp&&m.state==='send'?' <i class="sti"></i>':m.tmp&&m.state==='fail'?' ⚠ не отправлено':m.mine?(m.read?TK2:TK1):'');
   const quoteHtml=(m,solo)=>{if(!m.reply)return'';const r=m.reply;return `<div class="rq${r.gone?' gone':''}${solo?' solo':''}" data-rq="${r.id}"><b>${esc(r.gone?'Ответ':(r.mine?'Вы':(r.name||pname)))}</b><span>${esc(r.text)}</span></div>`};
   const pqHtml=m=>{const q=m.post;if(!q)return'';
     if(q.gone)return `<div class="pq gone"><div class="pqt"><span class="pqa">Ответ на пост</span><b>Пост удалён</b></div></div>`;

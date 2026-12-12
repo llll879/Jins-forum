@@ -2230,7 +2230,12 @@ async def _ym():
         raise RuntimeError("no YANDEX_MUSIC_TOKEN")
     if _ym_client is None:
         from yandex_music import ClientAsync          # импорт здесь: без библиотеки форум продолжает работать
-        _ym_client = await ClientAsync(YM_TOKEN).init()
+        _px = os.getenv("YM_PROXY", "").strip()
+        if _px:
+            from yandex_music.utils.request_async import Request as _YmReq
+            _ym_client = await ClientAsync(YM_TOKEN, request=_YmReq(proxy_url=_px)).init()
+        else:
+            _ym_client = await ClientAsync(YM_TOKEN).init()
     return _ym_client
 
 
@@ -2833,7 +2838,7 @@ async def a_music_lyrics(request):
     if hit and now - hit[0] < (86400 if hit[1] != "{}" else 1200):
         return web.Response(text=hit[1], content_type="application/json", charset="utf-8")
     data = None
-    if YM_TOKEN and re.fullmatch(r"y[0-9]{1,12}", tid):
+    if False and YM_TOKEN and re.fullmatch(r"y[0-9]{1,12}", tid):
         try:
             data = await asyncio.wait_for(_ym_lyrics(tid[1:]), 8)
         except Exception as e:
@@ -2882,7 +2887,7 @@ async def _lyrics_plain(tid, title, artist, dur=0):
         except ValueError:
             return ""
     data = None
-    if YM_TOKEN and re.fullmatch(r"y[0-9]{1,12}", tid or ""):
+    if False and YM_TOKEN and re.fullmatch(r"y[0-9]{1,12}", tid or ""):
         try:
             data = await asyncio.wait_for(_ym_lyrics(tid[1:]), 6)
         except Exception:
